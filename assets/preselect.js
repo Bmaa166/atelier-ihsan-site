@@ -1,0 +1,3 @@
+// Présélectionne collection / format / cadre depuis l'adresse (?collection=zellige&format=A4&cadre=noir),
+// utilisé par les fiches Google Shopping pour que la page affiche la variante et le prix annoncés.
+(()=>{try{const q=new URLSearchParams(location.search),f=document.querySelector("[data-config]");if(!f)return;const m={style:q.get("collection"),format:q.get("format"),cadre:q.get("cadre")};for(const[n,v]of Object.entries(m)){if(!v||!/^[A-Za-z0-9]{2,12}$/.test(v))continue;const i=f.querySelector(`input[name="${n}"][value="${v}"]`);if(i){f.querySelectorAll(`input[name="${n}"]`).forEach(x=>x.checked=!1);i.checked=!0}}}catch(e){}})();

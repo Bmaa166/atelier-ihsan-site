@@ -6,6 +6,7 @@ const MOTS = ['bismillah', 'alhamdulillah', 'ma-sha-allah', 'salam', 'hubb', 'sa
 const STYLES = ['jardin', 'zellige', 'lanternes'], CADRES = ['blanc', 'bois', 'noir'];
 const NOMS = { bismillah: 'Bismillah', alhamdulillah: 'Alhamdulillah', 'ma-sha-allah': 'Ma sha Allah', salam: 'Salam', hubb: 'Hubb', sabr: 'Sabr', amal: 'Amal' };
 const COLL = { jardin: "Jardin d'olivier", zellige: 'Zellige royal', lanternes: 'Nuit des lanternes' }, FIN = { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+const COLL_EN = { jardin: 'Olive Garden', zellige: 'Royal Zellige', lanternes: 'Night of Lanterns' }, FIN_EN = { blanc: 'white', bois: 'natural wood', noir: 'black' };
 const PAYS = ['FR', 'BE', 'CH', 'LU', 'MC', 'DE', 'NL', 'AT', 'ES', 'PT', 'IT', 'IE', 'DK', 'SE', 'FI', 'NO', 'PL', 'GB', 'CA', 'US'];
 const ORIGINS = ['https://atelierihsan.com', 'https://www.atelierihsan.com', 'https://atelier-ihsan.pages.dev'];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -19,6 +20,7 @@ export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
   let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
+  const en = body.lang === 'en';
   const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
   if (!items.length) return json({ error: 'panier vide' }, 400);
   const p = new URLSearchParams(); let ship = false, i = 0;
@@ -29,12 +31,12 @@ export async function onRequestPost({ request, env }) {
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
       if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
-      name = `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay.jpg`; ship = true;
+      name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay.jpg`; ship = true;
     } else if (sku === 'perso') {
       if (!PERSO[it.format] || !STYLES.includes(it.style)) return json({ error: 'article inconnu' }, 400);
       const lat = clean(it.lat, 24), ar = clean(it.ar, 30); if (!lat) return json({ error: 'prénom manquant' }, 400);
-      const fr = it.format === 'PDF' ? 'fichier envoyé par e-mail' : (CADRES.includes(it.cadre) ? `cadre ${FIN[it.cadre]}` : null); if (!fr) return json({ error: 'article inconnu' }, 400);
-      name = `Création personnalisée « ${lat} »`; amount = PERSO[it.format]; desc = `${COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · aperçu envoyé avant impression`;
+      const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
+      name = en ? `Personalised creation “${lat}”` : `Création personnalisée « ${lat} »`; amount = PERSO[it.format]; desc = `${en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'preview sent before printing' : 'aperçu envoyé avant impression'}`;
       meta = { type: 'perso', prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
     } else return json({ error: 'article inconnu' }, 400);
     p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, 'usd');
@@ -43,9 +45,9 @@ export async function onRequestPost({ request, env }) {
     if (img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${img}`);
     for (const [k, v] of Object.entries(meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
   }
-  p.set('mode', 'payment'); p.set('locale', 'fr'); p.set('customer_creation', 'always'); p.set('allow_promotion_codes', 'true');
-  p.set('success_url', `${origin}/merci/`); p.set('cancel_url', `${origin}/panier/`);
-  p.set('custom_text[submit][message]', `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
+  p.set('mode', 'payment'); p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); p.set('allow_promotion_codes', 'true');
+  p.set('success_url', `${origin}${en ? '/en/thank-you/' : '/merci/'}`); p.set('cancel_url', `${origin}${en ? '/en/basket/' : '/panier/'}`);
+  p.set('custom_text[submit][message]', en ? `By paying, you agree to our terms of sale: ${origin}/en/terms/. Personalised creation: preview emailed before anything is printed.` : `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
   p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
   p.set('payment_intent_data[statement_descriptor_suffix]', 'IHSAN');
   // Image de marque propre à la boutique (le compte Stripe est partagé avec d'autres marques de la LLC)
@@ -53,7 +55,7 @@ export async function onRequestPost({ request, env }) {
   p.set('branding_settings[button_color]', '#0F3D33'); p.set('branding_settings[border_style]', 'rounded'); p.set('branding_settings[font_family]', 'lora');
   p.set('branding_settings[logo][type]', 'url'); p.set('branding_settings[logo][url]', `${origin}/assets/img/logo-paiement.jpg`);
   if (ship) { PAYS.forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
-    p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', 'Livraison offerte');
+    p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', en ? 'Free delivery' : 'Livraison offerte');
     p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd'); }
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
   if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
