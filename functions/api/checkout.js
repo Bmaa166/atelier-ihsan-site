@@ -1,0 +1,59 @@
+// Cloudflare Pages Function : crée une session Stripe Checkout.
+// Inactive tant que STRIPE_SECRET_KEY n'est pas ajoutée (chiffrée) dans Cloudflare → le site bascule alors sur Etsy.
+// Les prix sont recalculés ici : rien de ce que le navigateur envoie comme prix n'est pris en compte.
+const CADRE = { A4: 5400, A3: 6900, A2: 10900 }, PERSO = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
+const MOTS = ['bismillah', 'alhamdulillah', 'ma-sha-allah', 'salam', 'hubb', 'sabr', 'amal'];
+const STYLES = ['jardin', 'zellige', 'lanternes'], CADRES = ['blanc', 'bois', 'noir'];
+const NOMS = { bismillah: 'Bismillah', alhamdulillah: 'Alhamdulillah', 'ma-sha-allah': 'Ma sha Allah', salam: 'Salam', hubb: 'Hubb', sabr: 'Sabr', amal: 'Amal' };
+const COLL = { jardin: "Jardin d'olivier", zellige: 'Zellige royal', lanternes: 'Nuit des lanternes' }, FIN = { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+const PAYS = ['FR', 'BE', 'CH', 'LU', 'MC', 'DE', 'NL', 'AT', 'ES', 'PT', 'IT', 'IE', 'DK', 'SE', 'FI', 'NO', 'PL', 'GB', 'CA', 'US'];
+const ORIGINS = ['https://atelierihsan.com', 'https://www.atelierihsan.com', 'https://atelier-ihsan.pages.dev'];
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const clean = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim().slice(0, n);
+
+export async function onRequestPost({ request, env }) {
+  if (!env.STRIPE_SECRET_KEY) return json({ error: 'paiement direct indisponible' }, 503);
+  const origin = request.headers.get('Origin') || '';
+  if (!ORIGINS.includes(origin)) return json({ error: 'origine refusée' }, 403);
+  if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) return json({ error: 'requête invalide' }, 415);
+  const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
+  let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
+  if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
+  const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+  if (!items.length) return json({ error: 'panier vide' }, 400);
+  const p = new URLSearchParams(); let ship = false, i = 0;
+  for (const it of items) {
+    if (!it || typeof it !== 'object') return json({ error: 'article inconnu' }, 400);
+    const qty = Math.min(9, Math.max(1, parseInt(it.qty, 10) || 1)); let name, amount, desc = '', meta = {};
+    const sku = String(it.sku || '');
+    if (sku.startsWith('cadre-')) {
+      const mot = sku.slice(6);
+      if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
+      name = `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; ship = true;
+    } else if (sku === 'perso') {
+      if (!PERSO[it.format] || !STYLES.includes(it.style)) return json({ error: 'article inconnu' }, 400);
+      const lat = clean(it.lat, 24), ar = clean(it.ar, 30); if (!lat) return json({ error: 'prénom manquant' }, 400);
+      const fr = it.format === 'PDF' ? 'fichier envoyé par e-mail' : (CADRES.includes(it.cadre) ? `cadre ${FIN[it.cadre]}` : null); if (!fr) return json({ error: 'article inconnu' }, 400);
+      name = `Création personnalisée « ${lat} »`; amount = PERSO[it.format]; desc = `${COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · aperçu envoyé avant impression`;
+      meta = { type: 'perso', prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; if (it.format !== 'PDF') ship = true;
+    } else return json({ error: 'article inconnu' }, 400);
+    p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, 'usd');
+    p.set(`line_items[${i}][price_data][unit_amount]`, amount); p.set(`line_items[${i}][price_data][product_data][name]`, name);
+    p.set(`line_items[${i}][price_data][product_data][description]`, desc);
+    for (const [k, v] of Object.entries(meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
+  }
+  p.set('mode', 'payment'); p.set('locale', 'fr'); p.set('customer_creation', 'always'); p.set('allow_promotion_codes', 'true');
+  p.set('success_url', `${origin}/merci/`); p.set('cancel_url', `${origin}/panier/`);
+  p.set('custom_text[submit][message]', `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
+  p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
+  if (ship) { PAYS.forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
+    p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', 'Livraison offerte');
+    p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd'); }
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: p });
+  if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
+  const s = await r.json(); if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) return json({ error: 'paiement indisponible' }, 502);
+  return json({ url: s.url });
+}
+
+// Toute autre méthode que POST est refusée.
+export const onRequestGet = () => json({ error: 'méthode refusée' }, 405);
