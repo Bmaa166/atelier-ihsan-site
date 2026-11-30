@@ -24,22 +24,23 @@ export async function onRequestPost({ request, env }) {
   const p = new URLSearchParams(); let ship = false, i = 0;
   for (const it of items) {
     if (!it || typeof it !== 'object') return json({ error: 'article inconnu' }, 400);
-    const qty = Math.min(9, Math.max(1, parseInt(it.qty, 10) || 1)); let name, amount, desc = '', meta = {};
+    const qty = Math.min(9, Math.max(1, parseInt(it.qty, 10) || 1)); let name, amount, desc = '', meta = {}, img = '';
     const sku = String(it.sku || '');
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
       if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
-      name = `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; ship = true;
+      name = `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay.jpg`; ship = true;
     } else if (sku === 'perso') {
       if (!PERSO[it.format] || !STYLES.includes(it.style)) return json({ error: 'article inconnu' }, 400);
       const lat = clean(it.lat, 24), ar = clean(it.ar, 30); if (!lat) return json({ error: 'prénom manquant' }, 400);
       const fr = it.format === 'PDF' ? 'fichier envoyé par e-mail' : (CADRES.includes(it.cadre) ? `cadre ${FIN[it.cadre]}` : null); if (!fr) return json({ error: 'article inconnu' }, 400);
       name = `Création personnalisée « ${lat} »`; amount = PERSO[it.format]; desc = `${COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · aperçu envoyé avant impression`;
-      meta = { type: 'perso', prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; if (it.format !== 'PDF') ship = true;
+      meta = { type: 'perso', prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
     } else return json({ error: 'article inconnu' }, 400);
     p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, 'usd');
     p.set(`line_items[${i}][price_data][unit_amount]`, amount); p.set(`line_items[${i}][price_data][product_data][name]`, name);
     p.set(`line_items[${i}][price_data][product_data][description]`, desc);
+    if (img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${img}`);
     for (const [k, v] of Object.entries(meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
   }
   p.set('mode', 'payment'); p.set('locale', 'fr'); p.set('customer_creation', 'always'); p.set('allow_promotion_codes', 'true');
