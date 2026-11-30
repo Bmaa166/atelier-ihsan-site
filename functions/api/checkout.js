@@ -46,10 +46,15 @@ export async function onRequestPost({ request, env }) {
   p.set('success_url', `${origin}/merci/`); p.set('cancel_url', `${origin}/panier/`);
   p.set('custom_text[submit][message]', `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
   p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
+  p.set('payment_intent_data[statement_descriptor_suffix]', 'IHSAN');
+  // Image de marque propre à la boutique (le compte Stripe est partagé avec d'autres marques de la LLC)
+  p.set('branding_settings[display_name]', 'Atelier Ihsān'); p.set('branding_settings[background_color]', '#F7F2E8');
+  p.set('branding_settings[button_color]', '#0F3D33'); p.set('branding_settings[border_style]', 'rounded'); p.set('branding_settings[font_family]', 'lora');
+  p.set('branding_settings[logo][type]', 'url'); p.set('branding_settings[logo][url]', `${origin}/assets/img/logo-paiement.jpg`);
   if (ship) { PAYS.forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
     p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', 'Livraison offerte');
     p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd'); }
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: p });
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
   if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
   const s = await r.json(); if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) return json({ error: 'paiement indisponible' }, 502);
   return json({ url: s.url });
