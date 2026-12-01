@@ -11,6 +11,8 @@ const PAYS = ['FR', 'BE', 'CH', 'LU', 'MC', 'DE', 'NL', 'AT', 'ES', 'PT', 'IT', 
 const ORIGINS = ['https://atelierihsan.com', 'https://www.atelierihsan.com', 'https://atelier-ihsan.pages.dev'];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const clean = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim().slice(0, n);
+const cleanTxt = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’&,.!?-]/gu, '').replace(/\s{2,}/g, ' ').trim().slice(0, n);
+const KINDS = { prenom: ['prénom', 'name'], couple: ['couple', 'couple'], famille: ['famille', 'family'], phrase: ['phrase', 'phrase'] };
 
 export async function onRequestPost({ request, env }) {
   if (!env.STRIPE_SECRET_KEY) return json({ error: 'paiement direct indisponible' }, 503);
@@ -34,10 +36,11 @@ export async function onRequestPost({ request, env }) {
       name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
       if (!PERSO[it.format] || !STYLES.includes(it.style)) return json({ error: 'article inconnu' }, 400);
-      const lat = clean(it.lat, 24), ar = clean(it.ar, 30); if (!lat) return json({ error: 'prénom manquant' }, 400);
+      const kind = KINDS[it.kind] ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
+      const date = kind === 'couple' && typeof it.date === 'string' && /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(it.date.trim()) ? it.date.trim() : '';
       const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
-      name = en ? `Personalised creation “${lat}”` : `Création personnalisée « ${lat} »`; amount = PERSO[it.format]; desc = `${en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'preview sent before printing' : 'aperçu envoyé avant impression'}`;
-      meta = { type: 'perso', prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
+      name = en ? `Personalised ${KINDS[kind][1]} creation “${lat}”${date ? ' · ' + date : ''}` : `Création personnalisée ${KINDS[kind][0]} « ${lat} »${date ? ' · ' + date : ''}`; amount = PERSO[it.format]; desc = `${en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'preview sent before printing' : 'aperçu envoyé avant impression'}`;
+      meta = { type: 'perso', modele: kind, date, prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
     } else return json({ error: 'article inconnu' }, 400);
     p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, 'usd');
     p.set(`line_items[${i}][price_data][unit_amount]`, amount); p.set(`line_items[${i}][price_data][product_data][name]`, name);

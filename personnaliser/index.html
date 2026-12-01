@@ -15,7 +15,7 @@
 <link href="/favicon.png" rel="icon" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <link as="font" crossorigin="" href="/assets/fonts/cormorant.woff2" rel="preload" type="font/woff2"/>
 <link as="font" crossorigin="" href="/assets/fonts/jost.woff2" rel="preload" type="font/woff2"/>
-<link href="/assets/style.css?v=6" rel="stylesheet"/>
+<link href="/assets/style.css?v=7" rel="stylesheet"/>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "Cadre prénom en calligraphie arabe, personnalisé", "description": "Prénom ou mot en calligraphie arabe, au choix parmi 3 collections, en cadre prêt à accrocher ou en fichier à imprimer.", "sku": "PERSO", "image": ["https://atelierihsan.com/assets/img/perso-1200.jpg"], "brand": {"@type": "Brand", "name": "Atelier Ihsān"}, "offers": {"@type": "AggregateOffer", "priceCurrency": "USD", "lowPrice": "12.90", "highPrice": "119.00", "offerCount": 3, "availability": "https://schema.org/InStock", "url": "https://atelierihsan.com/personnaliser/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://atelierihsan.com/"}, {"@type": "ListItem", "position": 2, "name": "Personnaliser", "item": "https://atelierihsan.com/personnaliser/"}]}</script>
 </head>
 <body>
@@ -44,11 +44,16 @@
 <div class="info">
 <p class="eyebrow">Sur mesure · relu avant impression</p>
 <h1>Votre prénom en calligraphie arabe</h1>
-<p class="lead">Un prénom, un mot qui compte, une date de naissance en légende : composez votre cadre en trois étapes, l'aperçu se met à jour tout de suite.</p>
+<p class="lead">Un prénom, deux prénoms et une date pour un couple, toute la famille ou une phrase qui compte : composez votre cadre en trois étapes, l'aperçu se met à jour tout de suite. Un cadeau personnel pour les fêtes, une naissance ou un mariage.</p>
 <form class="config" data-etsy="4625526897" data-studio="">
-<fieldset><legend><span class="step">1</span> Votre prénom ou votre mot</legend>
-<label class="fld"><span>En lettres latines</span><input autocomplete="off" maxlength="24" name="lat" spellcheck="false" type="text" value="Yasmine"/></label>
-<label class="fld"><span>En arabe (rempli automatiquement, modifiable)</span><input autocomplete="off" dir="rtl" lang="ar" maxlength="30" name="ar" type="text" value="ياسمين"/></label>
+<fieldset><legend><span class="step">1</span> Votre texte</legend>
+<div class="opts opts-kind"><label class="opt"><input checked="" name="kind" type="radio" value="prenom"/><span class="o-in"><b>Prénom</b><small>ou un mot</small></span></label><label class="opt"><input name="kind" type="radio" value="couple"/><span class="o-in"><b>Couple</b><small>2 prénoms + date</small></span></label><label class="opt"><input name="kind" type="radio" value="famille"/><span class="o-in"><b>Famille</b><small>jusqu'à 6 prénoms</small></span></label><label class="opt"><input name="kind" type="radio" value="phrase"/><span class="o-in"><b>Phrase</b><small>traduite en arabe</small></span></label></div>
+<label class="fld" data-k="prenom couple"><span data-k="prenom">En lettres latines</span><span data-k="couple" hidden="">Premier prénom</span><input autocomplete="off" maxlength="24" name="lat" spellcheck="false" type="text" value="Yasmine"/></label>
+<label class="fld" data-k="couple" hidden=""><span>Second prénom</span><input autocomplete="off" maxlength="24" name="lat2" spellcheck="false" type="text" value=""/></label>
+<label class="fld" data-k="couple" hidden=""><span>Date (facultatif, ex. 12.06.2021)</span><input autocomplete="off" inputmode="numeric" maxlength="10" name="dte" placeholder="12.06.2021" type="text" value=""/></label>
+<label class="fld" data-k="famille" hidden=""><span>Prénoms, séparés par des virgules</span><input autocomplete="off" maxlength="90" name="fam" placeholder="Sarah, Karim, Inès, Adam" spellcheck="false" type="text" value=""/></label>
+<label class="fld" data-k="phrase" hidden=""><span>Votre phrase ou votre mot (en français ou en anglais)</span><input autocomplete="off" maxlength="60" name="phr" placeholder="Home sweet home" type="text" value=""/></label>
+<label class="fld" data-k="prenom"><span>En arabe (rempli automatiquement, modifiable)</span><input autocomplete="off" dir="rtl" lang="ar" maxlength="30" name="ar" type="text" value="ياسمين"/></label>
 <p class="hint" data-st-hint="">Écriture vérifiée par nos soins.</p>
 </fieldset>
 <fieldset><legend><span class="step">2</span> Votre collection</legend><div class="opts opts-style"><label class="opt opt-style"><input checked="" data-label="Jardin d'olivier" name="style" type="radio" value="jardin"/><span class="o-in"><img alt="Collection Jardin d'olivier" decoding="async" height="354" loading="lazy" src="/assets/img/a-jardin-prenom-250.webp" width="250"/><b>Jardin d'olivier</b><small>ivoire, sauge et terracotta</small></span></label><label class="opt opt-style"><input data-label="Zellige royal" name="style" type="radio" value="zellige"/><span class="o-in"><img alt="Collection Zellige royal" decoding="async" height="354" loading="lazy" src="/assets/img/a-zellige-prenom-250.webp" width="250"/><b>Zellige royal</b><small>émeraude et or</small></span></label><label class="opt opt-style"><input data-label="Nuit des lanternes" name="style" type="radio" value="lanternes"/><span class="o-in"><img alt="Collection Nuit des lanternes" decoding="async" height="354" loading="lazy" src="/assets/img/a-lanternes-prenom-250.webp" width="250"/><b>Nuit des lanternes</b><small>rose poudré et or</small></span></label></div></fieldset>
@@ -59,7 +64,7 @@
 <div class="recap"><span>Votre création</span><strong data-recap="">Yasmine · A3 · cadre bois naturel</strong><span class="recap-price" data-total="">79 $</span></div>
 <button class="btn btn-buy" data-add="" type="button">Ajouter au panier</button>
 <ul class="reassure"><li>Livraison offerte</li><li>Paiement sécurisé, sans créer de compte</li><li>Cadre abîmé : réimprimé ou remboursé</li></ul>
-<p class="buy-note">Avant toute impression, nous relisons l'écriture arabe et nous vous envoyons l'aperçu final. Rien n'est imprimé sans votre accord.</p>
+<p class="buy-note">Avant toute impression, nous relisons l'écriture arabe et nous vous envoyons l'aperçu final par e-mail. Rien n'est imprimé sans votre accord.</p>
 </form>
 <details><summary>Mon prénom n'est pas reconnu</summary><p>Notre liste couvre environ 200 prénoms et mots courants, déjà vérifiés. Pour les autres, commandez normalement : nous calligraphions votre prénom à la main et vous recevez l'aperçu pour validation avant l'impression.</p></details>
 <details><summary>Puis-je écrire une phrase ou deux prénoms ?</summary><p>Oui, jusqu'à deux lignes courtes. Écrivez-nous via la <a href="/contact/">page de contact</a> pour une composition particulière (deux prénoms, date de naissance, verset).</p></details>
@@ -89,6 +94,6 @@
 <p class="cart-note">Livraison offerte sur les cadres · Cadre abîmé : réimprimé ou remboursé</p>
 </div>
 </aside>
-<script defer="" src="/assets/app.js?v=3"></script>
+<script defer="" src="/assets/app.js?v=4"></script>
 </body>
 </html>
