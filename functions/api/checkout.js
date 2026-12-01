@@ -31,7 +31,7 @@ export async function onRequestPost({ request, env }) {
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
       if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
-      name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay.jpg`; ship = true;
+      name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
       if (!PERSO[it.format] || !STYLES.includes(it.style)) return json({ error: 'article inconnu' }, 400);
       const lat = clean(it.lat, 24), ar = clean(it.ar, 30); if (!lat) return json({ error: 'prénom manquant' }, 400);
