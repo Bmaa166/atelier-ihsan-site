@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Un cadeau pour vous | Atelier Ihsān</title>
+<meta content="Une page cadeau personnelle : votre prénom en calligraphie arabe, son sens, et un mot de la personne qui vous l'offre." name="description"/>
+<meta content="noindex" name="robots"/>
+<meta content="Un cadeau pour vous | Atelier Ihsān" property="og:title"/><meta content="Ouvrez votre page cadeau." property="og:description"/>
+<meta content="https://atelierihsan.com/assets/img/og.jpg" property="og:image"/>
+<meta content="#F6F0E4" name="theme-color"/>
+<link href="/favicon.png" rel="icon" type="image/png"/>
+<link as="font" crossorigin="" href="/assets/fonts/ruqaa-full.woff2" rel="preload" type="font/woff2"/>
+<link href="/assets/cadeau.css?v=1" rel="stylesheet"/>
+</head>
+<body>
+<main class="gift" data-gift hidden>
+  <p class="g-kick" data-g-kick>Un cadeau pour toi</p>
+  <div class="g-ar" data-g-ar dir="rtl" lang="ar"></div>
+  <p class="g-lat" data-g-lat></p>
+  <span class="g-rule"></span>
+  <p class="g-sens" data-g-sens></p>
+  <blockquote class="g-msg" data-g-msg></blockquote>
+  <p class="g-from" data-g-from></p>
+  <p class="g-foot">Une œuvre <a href="/">Atelier Ihsān</a></p>
+</main>
+
+<main class="maker" data-maker hidden>
+  <a class="m-brand" href="/">Atelier Ihsān</a>
+  <h1>Créez la page cadeau</h1>
+  <p class="m-lead">Une page à offrir avec votre cadre : le prénom se dessine en calligraphie arabe, son sens apparaît, puis votre message. Envoyez le lien, ou imprimez-le en QR code sur une carte.</p>
+  <form data-m-form autocomplete="off">
+    <label>Le ou les prénoms offerts<input name="n" maxlength="40" required placeholder="Yasmine, ou Sarah & Karim"/></label>
+    <label>Votre message <small>(facultatif)</small><textarea name="m" maxlength="240" rows="3" placeholder="Joyeux Noël, avec tout mon amour."></textarea></label>
+    <label>De la part de <small>(facultatif)</small><input name="d" maxlength="40" placeholder="Maman"/></label>
+    <button type="submit">Créer le lien</button>
+  </form>
+  <div class="m-out" data-m-out hidden>
+    <p>Votre page cadeau est prête :</p>
+    <input data-m-link readonly/>
+    <div class="m-btns"><button type="button" data-m-copy>Copier le lien</button><a data-m-open target="_blank" rel="noopener">Voir la page</a></div>
+    <p class="m-note">Le prénom, le message et la signature sont rangés dans le lien lui-même : rien n'est enregistré chez nous.</p>
+  </div>
+</main>
+<script src="/assets/cadeau.js?v=1" defer></script>
+</body>
+</html>

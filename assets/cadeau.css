@@ -1,0 +1,39 @@
+@font-face{font-family:"Cormorant";src:url(/assets/fonts/cormorant.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Cormorant";src:url(/assets/fonts/cormorant-italic.woff2) format("woff2");font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Jost";src:url(/assets/fonts/jost.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:RuqaaFull;src:url(/assets/fonts/ruqaa-full.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:radial-gradient(ellipse at 50% 35%,#FBF7EE 0%,#F6F0E4 55%,#EDE3D1 100%) fixed;color:#1E2A24;font-family:Cormorant,serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.gift{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9vh 7vw;position:relative}
+.gift:before{content:"";position:fixed;inset:18px;border:1.4px solid #B08A4A;pointer-events:none;opacity:0;transition:opacity 1.6s ease .2s}
+.gift:after{content:"";position:fixed;inset:27px;border:.6px solid #B08A4A;pointer-events:none;opacity:0;transition:opacity 1.6s ease .5s}
+.gift.on:before{opacity:1}.gift.on:after{opacity:.6}
+.g-kick{font-family:Jost,sans-serif;font-size:.78rem;letter-spacing:.38em;text-transform:uppercase;color:#B08A4A;margin-bottom:4vh;opacity:0;transition:opacity 1.2s ease .3s}
+.g-ar{font-family:RuqaaFull,serif;font-size:clamp(5rem,26vw,13rem);line-height:1.35;color:#1E2A24;white-space:nowrap;clip-path:inset(0 0 0 100%);transition:clip-path 2.8s cubic-bezier(.45,.05,.25,1) .9s;padding:0 .1em}
+.g-ar.duo{font-size:clamp(3.4rem,17vw,8.5rem)}.g-ar.long{font-size:clamp(2.2rem,10vw,5.5rem);white-space:normal}
+.g-ar.latin{font-family:Cormorant,serif;font-style:italic;font-size:clamp(3.4rem,14vw,8rem);clip-path:inset(0 100% 0 0)}
+.g-lat{font-weight:500;font-size:clamp(1.1rem,4.4vw,1.8rem);letter-spacing:.42em;padding-left:.42em;margin-top:2vh;opacity:0;transform:translateY(8px);transition:opacity 1.4s ease 3.6s,transform 1.4s ease 3.6s}
+.g-rule{display:block;width:64px;border-top:1.3px solid #B08A4A;margin:3vh auto;transform:scaleX(0);transition:transform 1.2s ease 4.4s}
+.g-sens{font-style:italic;font-size:clamp(1.3rem,5vw,2.1rem);color:#6B6457;opacity:0;transition:opacity 1.6s ease 5s;max-width:34rem}
+.g-msg{font-style:italic;font-size:clamp(1.15rem,4.2vw,1.6rem);line-height:1.5;max-width:30rem;margin-top:5vh;opacity:0;transition:opacity 1.6s ease 6.4s;white-space:pre-line}
+.g-from{font-family:Jost,sans-serif;font-size:.95rem;letter-spacing:.12em;color:#6B6457;margin-top:1.4vh;opacity:0;transition:opacity 1.4s ease 7.2s}
+.g-foot{margin-top:6vh;font-family:Jost,sans-serif;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:#B08A4A;opacity:0;transition:opacity 1.4s ease 8s}
+.g-foot a{color:inherit}
+.gift.on .g-kick,.gift.on .g-lat,.gift.on .g-sens,.gift.on .g-msg,.gift.on .g-from,.gift.on .g-foot{opacity:1;transform:none}
+.gift.on .g-ar{clip-path:inset(0 0 0 0)}
+.gift.on .g-rule{transform:scaleX(1)}
+@media (prefers-reduced-motion:reduce){.gift *, .gift:before,.gift:after{transition:none!important}}
+.maker{max-width:34rem;margin:0 auto;padding:8vh 6vw}
+.m-brand{font-size:1.6rem;color:#1E2A24;text-decoration:none;letter-spacing:.04em}
+.maker h1{font-weight:500;font-size:clamp(2rem,7vw,2.8rem);margin:4vh 0 1rem}
+.m-lead{font-family:Jost,sans-serif;font-size:1rem;line-height:1.6;color:#4a4a44;margin-bottom:2rem}
+.maker label{display:block;font-family:Jost,sans-serif;font-size:.9rem;margin-bottom:1.1rem;color:#1E2A24}
+.maker small{color:#7a776d}
+.maker input,.maker textarea{display:block;width:100%;margin-top:.35rem;padding:.8rem .9rem;border:1px solid #d6ccb9;border-radius:6px;background:#fffdf8;font:1.05rem Jost,sans-serif;color:#1E2A24}
+.maker button,.m-btns a{display:inline-block;padding:.85rem 1.4rem;border:0;border-radius:99px;background:#0F3D33;color:#F6F0E4;font:500 .95rem Jost,sans-serif;cursor:pointer;text-decoration:none}
+.m-out{margin-top:2rem;padding:1.2rem;border:1px solid #B08A4A;border-radius:8px;font-family:Jost,sans-serif}
+.m-btns{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}
+.m-btns a{background:transparent;color:#0F3D33;border:1px solid #0F3D33}
+.m-note{font-size:.82rem;color:#6B6457;line-height:1.5}
