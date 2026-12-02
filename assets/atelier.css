@@ -32,3 +32,8 @@
 .at-note{font-size:13.5px;color:var(--mut);margin:10px 0 0}
 @media (max-width:900px){.at{grid-template-columns:1fr;gap:26px}.at-vue{position:sticky;top:76px;z-index:5;background:var(--iv);padding-bottom:8px}.at-mur{padding:4% 30%}.at-leg{display:none}}
 @media (max-width:600px){.at-grid{gap:7px}.at-opt b{font-size:14px}.at-presets{grid-template-columns:1fr}.at-mur{padding:4% 27%}}
+.grid.at-strip{grid-template-columns:repeat(6,1fr);gap:16px}
+.at-strip .card img{aspect-ratio:500/707;object-fit:cover;box-shadow:0 14px 28px -18px #3c281480}
+.at-strip .c-t{font-size:18px;margin-top:10px}
+@media (max-width:900px){.grid.at-strip{grid-template-columns:repeat(3,1fr)}}
+.at-strip{margin-bottom:48px}

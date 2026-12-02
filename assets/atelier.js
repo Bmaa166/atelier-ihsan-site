@@ -26,6 +26,13 @@
     moucharabieh: { nom: 'Moucharabieh', conseil: 'Un claustra de bois tourné qui encadre le mot.' },
     marbre: { nom: 'Papier marbré', conseil: "Des veines de marbre uniques sous un filet d'or." }
   };
+  const EN = document.documentElement.lang === 'en';
+  if (EN) {
+    const tr = (d, m) => Object.keys(m).forEach(k => { d[k].nom = m[k][0]; d[k].conseil = m[k][1]; });
+    tr(PAL, { ivoire: ['Ivory & ink', 'The most timeless: it suits every wall and every frame.'], nuit: ['Night green & gold', 'The most precious: stunning on a light wall, with a black or wood frame.'], sable: ['Sand & terracotta', 'Warm and soft: ideal in a living room with natural tones.'], majorelle: ['Majorelle blue & gold', 'The boldest: a statement piece for a white wall.'], noir: ['Black & gold', 'Very graphic: perfect with a black frame in a modern home.'], rose: ['Powder pink & burgundy', 'Tender and bright: made for a bedroom or a new-baby gift.'] });
+    tr(CAL, { naskh: ['Classic Naskh', 'Flowing and elegant: the most legible style, the script of fine books.'], koufi: ['Modern Kufic', 'Geometric and architectural: the most contemporary.'], ruqaa: ['Handwritten Ruqaa', 'Lively and spontaneous, as if drawn with a pen in one stroke.'] });
+    tr(FOND, { enluminure: ['Illumination', 'A precious manuscript border, carved in relief.'], arche: ['Carved arch', 'A niche cut into stone: the word takes pride of place.'], zellige: ['Zellige relief', 'A tone-on-tone mosaic wall around the word.'], medaillon: ['Medallion', "An engraved rosette behind the word, like a goldsmith's seal."], moucharabieh: ['Mashrabiya', 'A turned-wood lattice framing the word.'], marbre: ['Marbled paper', 'Unique marble veins beneath a gold rule.'] });
+  }
   const CODE = { fond: { enluminure: 'a', arche: 'b', zellige: 'c', medaillon: 'd', moucharabieh: 'e', marbre: 'f' }, pal: { ivoire: 'a', nuit: 'b', sable: 'c', majorelle: 'd', noir: 'e', rose: 'f' }, cal: { naskh: 'a', koufi: 'b', ruqaa: 'c' } };
 
   const pts = a => 'M' + a.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
@@ -113,7 +120,7 @@
       const cap = d.cap, name = (o.lat || '').toUpperCase();
       if (ar && name) svg.appendChild(E('text', { x: 500, y: cap, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 36, 'font-weight': 500, 'letter-spacing': 16, fill: p.cap })).textContent = name;
       if (o.sens) svg.appendChild(E('text', { x: 500, y: cap + 52, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-style': 'italic', 'font-size': 29, fill: p.sub })).textContent = '« ' + o.sens + ' »';
-      svg.appendChild(E('text', { x: 500, y: 1322, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 14, 'letter-spacing': 6, fill: p.sub, opacity: 0.85 })).textContent = 'ŒUVRE NUMÉROTÉE · ATELIER IHSĀN';
+      svg.appendChild(E('text', { x: 500, y: 1322, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 14, 'letter-spacing': 6, fill: p.sub, opacity: 0.85 })).textContent = EN ? 'NUMBERED ARTWORK · ATELIER IHSĀN' : 'ŒUVRE NUMÉROTÉE · ATELIER IHSĀN';
     }
     svg.appendChild(E('rect', { width: W, height: H, filter: `url(#${id}grain)`, 'pointer-events': 'none' }));
     const fit = () => { try { const b = t.getBBox(); if (!b.width) return; const z = d.zone, s = Math.min(z.w / b.width, z.h / b.height, 1.4); t.setAttribute('transform', `translate(${(z.cx - (b.x + b.width / 2) * s).toFixed(1)} ${(z.cy - (b.y + b.height / 2) * s).toFixed(1)}) scale(${s.toFixed(3)})`); } catch (e) { } };
@@ -124,14 +131,16 @@
   /* ---------- Interface ---------- */
   const root = document.querySelector('[data-atelier]'); if (!root) return;
   const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)];
-  const MOTS = { hubb: ['حب', 'Hubb', "l'amour"], salam: ['سلام', 'Salam', 'la paix'], sabr: ['صبر', 'Sabr', 'la patience'], amal: ['أمل', 'Amal', "l'espoir"], nour: ['نور', 'Nour', 'la lumière'], baraka: ['بركة', 'Baraka', 'la bénédiction'], shukr: ['شكر', 'Shukr', 'la gratitude'] };
-  const PRIX = { PDF: 12.9, A4: 64, A3: 79, A2: 119 }, FIN = { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+  const MOTS = { hubb: ['حب', 'Hubb', "l'amour", 'love'], salam: ['سلام', 'Salam', 'la paix', 'peace'], sabr: ['صبر', 'Sabr', 'la patience', 'patience'], amal: ['أمل', 'Amal', "l'espoir", 'hope'], nour: ['نور', 'Nour', 'la lumière', 'light'], baraka: ['بركة', 'Baraka', 'la bénédiction', 'blessing'], shukr: ['شكر', 'Shukr', 'la gratitude', 'gratitude'] };
+  const PRIX = { PDF: 12.9, A4: 64, A3: 79, A2: 119 }, FIN = EN ? { blanc: 'white', bois: 'natural wood', noir: 'black' } : { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+  const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. Final preview emailed to you: you can still change anything, free of charge.', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Aperçu final envoyé par e-mail : vous pouvez encore tout changer, sans frais.', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
+  const fmtPrix = v => EN ? '$' + (v % 1 ? v.toFixed(2) : v) : String(v % 1 ? v.toFixed(2) : v).replace('.', ',') + ' $';
   const PRESETS = { intemporel: ['naskh', 'enluminure', 'ivoire'], precieux: ['koufi', 'medaillon', 'nuit'], chaleureux: ['ruqaa', 'arche', 'sable'] };
-  const st = { lat: 'Yasmine', ar: 'ياسمين', sens: 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois' };
+  const st = { lat: 'Yasmine', ar: 'ياسمين', sens: EN ? 'the jasmine flower' : 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois' };
   let prenoms = {}, sens = {}, fits = [];
   const main = $('[data-apercu]'), frame = $('[data-frame]');
 
-  const cards = (key, dict, reco) => { const box = $(`[data-choix="${key}"]`); Object.keys(dict).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-opt'; b.dataset.v = k; b.setAttribute('aria-pressed', 'false'); if (key !== 'cal') { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'at-mini'); s.setAttribute('aria-hidden', 'true'); b.appendChild(s); } else { const s = document.createElement('span'); s.className = 'at-cal at-cal-' + k; s.lang = 'ar'; s.dir = 'rtl'; b.appendChild(s); } const n = document.createElement('b'); n.textContent = dict[k].nom; b.appendChild(n); if (k === reco) { const r = document.createElement('em'); r.textContent = "Choix de l'atelier"; b.appendChild(r); } b.addEventListener('click', () => { st[key] = k; render(); }); box.appendChild(b); }); };
+  const cards = (key, dict, reco) => { const box = $(`[data-choix="${key}"]`); Object.keys(dict).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-opt'; b.dataset.v = k; b.setAttribute('aria-pressed', 'false'); if (key !== 'cal') { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'at-mini'); s.setAttribute('aria-hidden', 'true'); b.appendChild(s); } else { const s = document.createElement('span'); s.className = 'at-cal at-cal-' + k; s.lang = 'ar'; s.dir = 'rtl'; b.appendChild(s); } const n = document.createElement('b'); n.textContent = dict[k].nom; b.appendChild(n); if (k === reco) { const r = document.createElement('em'); r.textContent = T.reco; b.appendChild(r); } b.addEventListener('click', () => { st[key] = k; render(); }); box.appendChild(b); }); };
   cards('cal', CAL, 'naskh'); cards('fond', FOND, 'enluminure'); cards('pal', PAL, 'ivoire');
 
   function render() {
@@ -143,24 +152,24 @@
     $$('[name=format]').forEach(r => { r.checked = r.value === st.format; }); $$('[name=cadre]').forEach(r => { r.checked = r.value === st.cadre; });
     const pdf = st.format === 'PDF'; $('[data-cadres]').hidden = pdf; frame.className = 'at-frame ' + (pdf ? 'f-none' : 'f-' + st.cadre);
     $('[data-recap]').textContent = `${CAL[st.cal].nom} · ${FOND[st.fond].nom} · ${PAL[st.pal].nom}`;
-    $('[data-prix]').textContent = String(PRIX[st.format]).replace('.', ',').replace(/,(\d)$/, ',$10') + ' $';
-    $('[data-note]').textContent = st.ar ? 'Écriture arabe relue avant impression. Aperçu final envoyé par e-mail : vous pouvez encore tout changer, sans frais.' : "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.";
+    $('[data-prix]').textContent = fmtPrix(PRIX[st.format]);
+    $('[data-note]').textContent = st.ar ? T.noteOk : T.noteNew;
     $$('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(PRESETS[b.dataset.preset].join() === [st.cal, st.fond, st.pal].join())));
     document.fonts && document.fonts.load(`100px ${CAL[st.cal].font}`, st.ar || 'ا').then(() => fits.forEach(f => f()));
   }
   const key = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
   const inp = $('[data-nom]');
-  const setNom = v => { const lat = v.replace(/[^\p{L}\p{M} '’-]/gu, '').slice(0, 24); if (lat !== v) inp.value = lat; st.lat = lat.trim(); st.ar = prenoms[key(lat)] || ''; const s = sens[st.ar]; st.sens = s ? s[0] : ''; $$('[data-mot]').forEach(b => b.setAttribute('aria-pressed', 'false')); render(); };
+  const setNom = v => { const lat = v.replace(/[^\p{L}\p{M} '’-]/gu, '').slice(0, 24); if (lat !== v) inp.value = lat; st.lat = lat.trim(); st.ar = prenoms[key(lat)] || ''; const s = sens[st.ar]; st.sens = s ? s[EN ? 1 : 0] : ''; $$('[data-mot]').forEach(b => b.setAttribute('aria-pressed', 'false')); render(); };
   inp.addEventListener('input', () => setNom(inp.value));
-  const mots = $('[data-mots]'); Object.keys(MOTS).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-chip'; b.dataset.mot = k; b.textContent = MOTS[k][1]; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => { st.ar = MOTS[k][0]; st.lat = MOTS[k][1]; st.sens = MOTS[k][2]; inp.value = ''; $$('[data-mot]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); }); mots.appendChild(b); });
+  const mots = $('[data-mots]'); Object.keys(MOTS).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-chip'; b.dataset.mot = k; b.textContent = MOTS[k][1]; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => { st.ar = MOTS[k][0]; st.lat = MOTS[k][1]; st.sens = MOTS[k][EN ? 3 : 2]; inp.value = ''; $$('[data-mot]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); }); mots.appendChild(b); });
   $$('[data-preset]').forEach(b => b.addEventListener('click', () => { [st.cal, st.fond, st.pal] = PRESETS[b.dataset.preset]; render(); }));
   $$('[name=format],[name=cadre]').forEach(r => r.addEventListener('change', () => { st[r.name] = r.value; render(); }));
   $('[data-ajouter]').addEventListener('click', () => {
     if (!st.lat || !/\p{L}/u.test(st.lat)) { inp.focus(); return; }
     const pdf = st.format === 'PDF', code = 'nv-' + CODE.fond[st.fond] + CODE.pal[st.pal] + CODE.cal[st.cal];
-    const it = { sku: 'perso', kind: 'prenom', date: '', name: `Création « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? 'fichier à imprimer' : st.format + ' · cadre ' + FIN[st.cadre]}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
+    const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
     try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
-    location.href = '/panier/';
+    location.href = T.cart;
   });
   render();
   Promise.all([fetch('/assets/prenoms.json').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json())]).then(([a, b]) => { prenoms = a; sens = b; }).catch(() => { });
