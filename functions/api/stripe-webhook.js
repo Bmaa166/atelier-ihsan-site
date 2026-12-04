@@ -28,13 +28,13 @@ async function verify(raw, header, secret) {
   return v1s.some((v) => sameText(v, expected));
 }
 
-function mail(lang, prenom, articles, perso, cadre) {
+function mail(lang, prenom, articles, perso, cadre, bijou) {
   const en = lang === 'en';
   const hi = prenom ? (en ? `Dear ${esc(prenom)},` : `Bonjour ${esc(prenom)},`) : (en ? 'Hello,' : 'Bonjour,');
   const list = articles.length ? `<ul style="padding-left:18px;margin:8px 0 16px">${articles.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
   const next = en
     ? [perso ? 'Your personalised creation: we check the Arabic script by hand and email you the final preview. Nothing is printed until you approve it.' : '', cadre ? 'Your frame is printed and mounted to order in the partner workshop closest to you, then shipped with free delivery. If it arrives damaged, just reply with a photo: we reprint it or refund you.' : ''].filter(Boolean)
-    : [perso ? "Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail. Rien n'est imprimé sans votre accord." : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
+    : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', perso ? "Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail. Rien n'est imprimé sans votre accord." : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
   const subject = en ? 'Thank you for your order at Atelier Ihsān' : 'Merci pour votre commande chez Atelier Ihsān';
   const body = en
     ? `<p>${hi}</p><p>Thank you for your order. Atelier Ihsān is a small independent workshop, and every order really matters to us. Here is what you ordered:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}<p>As a thank-you, here is <b>10% off your next order</b> on atelierihsan.com with the code <b style="letter-spacing:1px">${CODE}</b> (enter it on the payment page, under “Add promotion code”).</p><p>A question, a wish for another word or name? Simply reply to this email: I read every message myself.</p><p>With gratitude,<br>The founder of Atelier Ihsān</p>`
@@ -63,12 +63,12 @@ export async function onRequestPost({ request, env }) {
   const prenom = full.trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 30);
 
   // Articles de la commande (nom + description) ; si la lecture échoue, l'e-mail part quand même.
-  let articles = [], perso = false, cadre = false;
+  let articles = [], perso = false, cadre = false, bijou = false;
   try {
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}/line_items?limit=20&expand[]=data.price.product`, { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Stripe-Version': '2025-09-30.clover' } });
     if (r.ok) for (const li of (await r.json()).data || []) {
       const prod = li.price && li.price.product; const meta = (prod && prod.metadata) || {};
-      if (meta.type === 'perso') perso = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
+      if (meta.type === 'perso') perso = true; if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
       articles.push(`${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || ''}`.slice(0, 160));
     }
   } catch (e) { console.log('line_items', e.message); }
@@ -77,7 +77,7 @@ export async function onRequestPost({ request, env }) {
   try { const c = await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET'); if (c.ok) { const d = await c.json(); if (d.attributes && d.attributes.DERNIERE_SESSION === s.id) return json({ ok: true, deja: true }); } } catch (e) {}
 
   const list = parseInt(lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
-  const { subject, html } = mail(lang, prenom, articles, perso, cadre);
+  const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou);
   const rm = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: 'contact@atelierihsan.com' }, replyTo: { email: 'contact@atelierihsan.com', name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['merci', lang] });
   if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
 
