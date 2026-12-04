@@ -132,9 +132,9 @@
   const root = document.querySelector('[data-atelier]'); if (!root) return;
   const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)];
   const MOTS = { hubb: ['حب', 'Hubb', "l'amour", 'love'], salam: ['سلام', 'Salam', 'la paix', 'peace'], sabr: ['صبر', 'Sabr', 'la patience', 'patience'], amal: ['أمل', 'Amal', "l'espoir", 'hope'], nour: ['نور', 'Nour', 'la lumière', 'light'], baraka: ['بركة', 'Baraka', 'la bénédiction', 'blessing'], shukr: ['شكر', 'Shukr', 'la gratitude', 'gratitude'] };
-  const PRIX = { PDF: 12.9, A4: 64, A3: 79, A2: 119 }, FIN = EN ? { blanc: 'white', bois: 'natural wood', noir: 'black' } : { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+  const PRIX = EN ? { PDF: 12.9, A4: 64, A3: 79, A2: 119 } : { PDF: 12.9, A4: 59, A3: 75, A2: 115 }, FIN = EN ? { blanc: 'white', bois: 'natural wood', noir: 'black' } : { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
   const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. Final preview emailed to you: you can still change anything, free of charge.', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Aperçu final envoyé par e-mail : vous pouvez encore tout changer, sans frais.', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
-  const fmtPrix = v => EN ? '$' + (v % 1 ? v.toFixed(2) : v) : String(v % 1 ? v.toFixed(2) : v).replace('.', ',') + ' $';
+  const fmtPrix = v => EN ? '$' + (v % 1 ? v.toFixed(2) : v) : String(v % 1 ? v.toFixed(2) : v).replace('.', ',') + ' €';
   const PRESETS = { intemporel: ['naskh', 'enluminure', 'ivoire'], precieux: ['koufi', 'medaillon', 'nuit'], chaleureux: ['ruqaa', 'arche', 'sable'] };
   const st = { lat: 'Yasmine', ar: 'ياسمين', sens: EN ? 'the jasmine flower' : 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois' };
   let prenoms = {}, sens = {}, fits = [];

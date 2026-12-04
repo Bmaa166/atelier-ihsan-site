@@ -1,7 +1,13 @@
 // Cloudflare Pages Function : crée une session Stripe Checkout.
 // Inactive tant que STRIPE_SECRET_KEY n'est pas ajoutée (chiffrée) dans Cloudflare → le site bascule alors sur Etsy.
 // Les prix sont recalculés ici : rien de ce que le navigateur envoie comme prix n'est pris en compte.
-const CADRE = { A4: 5400, A3: 6900, A2: 10900 }, PERSO = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
+// Prix en centimes. Version anglaise : dollars US ; version française : euros (prix ronds, pas une conversion).
+const CADRE_USD = { A4: 5400, A3: 6900, A2: 10900 }, PERSO_USD = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
+const CADRE_EUR = { A4: 5200, A3: 6500, A2: 10500 }, PERSO_EUR = { PDF: 1290, A4: 5900, A3: 7500, A2: 11500 };
+// Bijoux gravés (atelier partenaire Gingerlily, France) : vendus en euros, livrés en France et en Belgique.
+const BIJOU = { col: 4900, bra: 5500 }, BIJOU_NOM = { col: ['Collier', 'Necklace'], bra: ['Bracelet', 'Bracelet'] }, BIJOU_FIN = { or: ['doré', 'gold'], ar: ['argenté', 'silver'] };
+const FIN_DISPO = ['or']; // l'argenté s'ajoute ici quand la médaille acier de l'atelier est en stock
+const PAYS_BIJOU = ['FR', 'BE'], ARABE = /^[\u0621-\u0652\u0670\u0671\u067E\u0686\u0698\u06A4\u06A9\u06AF\u06CC ]{1,16}$/; // mêmes lettres que l'atelier
 const MOTS = ['bismillah', 'alhamdulillah', 'ma-sha-allah', 'salam', 'hubb', 'sabr', 'amal'];
 const STYLES = ['jardin', 'zellige', 'lanternes'], PSTYLES = [...STYLES, 'ivoire', 'emeraude', 'sable'], CADRES = ['blanc', 'bois', 'noir'];
 const NOMS = { bismillah: 'Bismillah', alhamdulillah: 'Alhamdulillah', 'ma-sha-allah': 'Ma sha Allah', salam: 'Salam', hubb: 'Hubb', sabr: 'Sabr', amal: 'Amal' };
@@ -26,10 +32,10 @@ export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
   let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
-  const en = body.lang === 'en';
+  const en = body.lang === 'en', cur = en ? 'usd' : 'eur', CADRE = en ? CADRE_USD : CADRE_EUR, PERSO = en ? PERSO_USD : PERSO_EUR;
   const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
   if (!items.length) return json({ error: 'panier vide' }, 400);
-  const p = new URLSearchParams(); let ship = false, i = 0;
+  const p = new URLSearchParams(); let ship = false, bijou = false, i = 0;
   for (const it of items) {
     if (!it || typeof it !== 'object') return json({ error: 'article inconnu' }, 400);
     const qty = Math.min(9, Math.max(1, parseInt(it.qty, 10) || 1)); let name, amount, desc = '', meta = {}, img = '';
@@ -45,8 +51,13 @@ export async function onRequestPost({ request, env }) {
       const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
       name = en ? `Personalised ${KINDS[kind][1]} creation “${lat}”${date ? ' · ' + date : ''}` : `Création personnalisée ${KINDS[kind][0]} « ${lat} »${date ? ' · ' + date : ''}`; amount = PERSO[it.format]; desc = `${nv ? nvName(it.style, en) : en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'preview sent before printing' : 'aperçu envoyé avant impression'}`;
       meta = { type: 'perso', modele: kind, date, prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = nv ? `n-${NV_F[NV.exec(it.style)[1]][2]}-pay.jpg` : `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
+    } else if (sku === 'bijou-col' || sku === 'bijou-bra') {
+      const t = sku.slice(6), fin = it.style, lat = clean(it.lat, 24), ar = typeof it.ar === 'string' ? it.ar.replace(/\s{2,}/g, ' ').trim() : '';
+      if (en || !FIN_DISPO.includes(fin) || !lat || !/\p{L}/u.test(lat) || !ARABE.test(ar)) return json({ error: 'article inconnu' }, 400);
+      name = `${BIJOU_NOM[t][0]} gravé « ${lat} »`; amount = BIJOU[t]; desc = `Médaille ${BIJOU_FIN[fin][0]}, acier inoxydable · gravure : ${ar} · gravé et expédié depuis la France`;
+      meta = { type: 'bijou', bijou: t, finition: fin, prenom_latin: lat, prenom_arabe: ar }; img = `bijou-${fin}-pay.jpg`; ship = true; bijou = true;
     } else return json({ error: 'article inconnu' }, 400);
-    p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, 'usd');
+    p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, cur);
     p.set(`line_items[${i}][price_data][unit_amount]`, amount); p.set(`line_items[${i}][price_data][product_data][name]`, name);
     p.set(`line_items[${i}][price_data][product_data][description]`, desc);
     if (img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${img}`);
@@ -61,9 +72,9 @@ export async function onRequestPost({ request, env }) {
   p.set('branding_settings[display_name]', 'Atelier Ihsān'); p.set('branding_settings[background_color]', '#F7F2E8');
   p.set('branding_settings[button_color]', '#0F3D33'); p.set('branding_settings[border_style]', 'rounded'); p.set('branding_settings[font_family]', 'lora');
   p.set('branding_settings[logo][type]', 'url'); p.set('branding_settings[logo][url]', `${origin}/assets/img/logo-paiement.jpg`);
-  if (ship) { PAYS.forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
+  if (ship) { (bijou ? PAYS_BIJOU : PAYS).forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
     p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', en ? 'Free delivery' : 'Livraison offerte');
-    p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd'); }
+    p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', cur); }
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
   if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
   const s = await r.json(); if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) return json({ error: 'paiement indisponible' }, 502);
