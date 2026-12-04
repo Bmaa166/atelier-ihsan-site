@@ -3,9 +3,9 @@
 // Les prix sont recalculés ici : rien de ce que le navigateur envoie comme prix n'est pris en compte.
 // Prix en centimes. Version anglaise : dollars US ; version française : euros (prix ronds, pas une conversion).
 const CADRE_USD = { A4: 5400, A3: 6900, A2: 10900 }, PERSO_USD = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
-const CADRE_EUR = { A4: 5200, A3: 6500, A2: 10500 }, PERSO_EUR = { PDF: 1290, A4: 5900, A3: 7500, A2: 11500 };
+const CADRE_EUR = { A4: 5200, A3: 6900, A2: 10500 }, PERSO_EUR = { PDF: 1290, A4: 5900, A3: 7900, A2: 11500 };
 // Bijoux gravés (atelier partenaire Gingerlily, France) : vendus en euros, livrés en France et en Belgique.
-const BIJOU = { col: 4900, bra: 5500 }, BIJOU_NOM = { col: ['Collier', 'Necklace'], bra: ['Bracelet', 'Bracelet'] }, BIJOU_FIN = { or: ['doré', 'gold'], ar: ['argenté', 'silver'] };
+const BIJOU = { col: 5900, bra: 6500 }, BIJOU_NOM = { col: ['Collier', 'Necklace'], bra: ['Bracelet', 'Bracelet'] }, BIJOU_FIN = { or: ['doré', 'gold'], ar: ['argenté', 'silver'] };
 const FIN_DISPO = ['or']; // l'argenté s'ajoute ici quand la médaille acier de l'atelier est en stock
 const PAYS_BIJOU = ['FR', 'BE'], ARABE = /^[\u0621-\u0652\u0670\u0671\u067E\u0686\u0698\u06A4\u06A9\u06AF\u06CC ]{1,16}$/; // mêmes lettres que l'atelier
 const MOTS = ['bismillah', 'alhamdulillah', 'ma-sha-allah', 'salam', 'hubb', 'sabr', 'amal'];
@@ -35,7 +35,7 @@ export async function onRequestPost({ request, env }) {
   const en = body.lang === 'en', cur = en ? 'usd' : 'eur', CADRE = en ? CADRE_USD : CADRE_EUR, PERSO = en ? PERSO_USD : PERSO_EUR;
   const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
   if (!items.length) return json({ error: 'panier vide' }, 400);
-  const p = new URLSearchParams(); let ship = false, bijou = false, i = 0;
+  const p = new URLSearchParams(); let ship = false, bijou = false, i = 0; const L = [];
   for (const it of items) {
     if (!it || typeof it !== 'object') return json({ error: 'article inconnu' }, 400);
     const qty = Math.min(9, Math.max(1, parseInt(it.qty, 10) || 1)); let name, amount, desc = '', meta = {}, img = '';
@@ -57,13 +57,23 @@ export async function onRequestPost({ request, env }) {
       name = `${BIJOU_NOM[t][0]} gravé « ${lat} »`; amount = BIJOU[t]; desc = `Médaille ${BIJOU_FIN[fin][0]}, acier inoxydable · gravure : ${ar} · gravé et expédié depuis la France`;
       meta = { type: 'bijou', bijou: t, finition: fin, prenom_latin: lat, prenom_arabe: ar }; img = `bijou-${fin}-pay.jpg`; ship = true; bijou = true;
     } else return json({ error: 'article inconnu' }, 400);
-    p.set(`line_items[${i}][quantity]`, qty); p.set(`line_items[${i}][price_data][currency]`, cur);
-    p.set(`line_items[${i}][price_data][unit_amount]`, amount); p.set(`line_items[${i}][price_data][product_data][name]`, name);
-    p.set(`line_items[${i}][price_data][product_data][description]`, desc);
-    if (img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${img}`);
-    for (const [k, v] of Object.entries(meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
+    L.push({ qty, amount, name, desc, img, meta, cadre: meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF') });
   }
-  p.set('mode', 'payment'); p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); p.set('allow_promotion_codes', 'true');
+  // Offre duo : -10 % sur le cadre le moins cher dès 2 cadres, -15 % dès 3 (non cumulable avec un code promo)
+  const nCadres = L.reduce((a, l) => a + (l.cadre ? l.qty : 0), 0), duo = nCadres >= 2;
+  if (duo) {
+    const k = L.reduce((m, l, j) => l.cadre && (m < 0 || l.amount < L[m].amount) ? j : m, -1), l = L[k], r = nCadres >= 3 ? 15 : 10;
+    const remise = { ...l, qty: 1, amount: Math.round(l.amount * (100 - r) / 100), name: `${l.name} (${en ? `${r}% off, frame bundle` : `−${r} %, offre duo`})`, meta: { ...l.meta, offre: `-${r}%` } };
+    if (l.qty > 1) { l.qty -= 1; L.splice(k + 1, 0, remise); } else L[k] = remise;
+  }
+  for (const l of L) {
+    p.set(`line_items[${i}][quantity]`, l.qty); p.set(`line_items[${i}][price_data][currency]`, cur);
+    p.set(`line_items[${i}][price_data][unit_amount]`, l.amount); p.set(`line_items[${i}][price_data][product_data][name]`, l.name);
+    p.set(`line_items[${i}][price_data][product_data][description]`, l.desc);
+    if (l.img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${l.img}`);
+    for (const [k, v] of Object.entries(l.meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
+  }
+  p.set('mode', 'payment'); p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); if (!duo) p.set('allow_promotion_codes', 'true');
   p.set('success_url', `${origin}${en ? '/en/thank-you/' : '/merci/'}`); p.set('cancel_url', `${origin}${en ? '/en/basket/' : '/panier/'}`);
   p.set('custom_text[submit][message]', en ? `By paying, you agree to our terms of sale: ${origin}/en/terms/. Personalised creation: preview emailed before anything is printed.` : `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
   p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
