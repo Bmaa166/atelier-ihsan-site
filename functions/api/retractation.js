@@ -12,6 +12,23 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+const ORIGINS = [ORIGIN, 'https://www.atelierihsan.com'];
+const LIEN = /https?:|www\.|\b[a-z0-9-]+\.(?:com|fr|net|org|io|ru|xyz|top|link|ly|me|co|info|biz|app|site|online)\b/i;
+const LIMITE_HEURE = 3;
+
+// Limite « au mieux » par adresse IP, gardée une heure dans le cache Cloudflare du centre de données.
+async function tropDEnvois(request) {
+  try {
+    const ip = request.headers.get('CF-Connecting-IP') || 'inconnue';
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
+    const cle = new Request(`${ORIGIN}/__limite/retractation/${[...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('')}`);
+    const deja = await caches.default.match(cle);
+    const n = deja ? parseInt(await deja.text(), 10) || 0 : 0;
+    if (n >= LIMITE_HEURE) return true;
+    await caches.default.put(cle, new Response(String(n + 1), { headers: { 'Cache-Control': 'max-age=3600' } }));
+    return false;
+  } catch (e) { return false; } // le cache ne doit jamais bloquer une vraie rétractation
+}
 
 function stamp(d, lang) {
   const paris = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'medium' }).format(d);
@@ -43,7 +60,8 @@ async function send(env, msg) {
 
 export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 5000) return json({ error: 'trop long' }, 413);
-  const origin = request.headers.get('Origin'); if (origin && origin !== ORIGIN) return json({ error: 'origine refusée' }, 403);
+  // Origine obligatoire : un navigateur l'envoie toujours sur ce POST ; une requête sans Origin vient d'un script.
+  const origin = request.headers.get('Origin'); if (!ORIGINS.includes(origin)) return json({ error: 'origine refusée' }, 403);
   let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (b.site) return json({ ok: true }); // champ piège anti-robot, invisible pour les humains
   const lang = b.lang === 'en' ? 'en' : 'fr';
@@ -52,6 +70,10 @@ export async function onRequestPost({ request, env }) {
   if (!EMAIL.test(f.email)) return json({ error: lang === 'en' ? 'Please enter a valid email address.' : 'Indiquez une adresse e-mail valide.', champ: 'email' }, 400);
   if (b.confirme !== true) return json({ error: lang === 'en' ? 'Please confirm your withdrawal.' : 'Confirmez votre rétractation.' }, 400);
   if (!env.BREVO_API_KEY) return json({ error: lang === 'en' ? 'Sending is temporarily unavailable: please write to contact@atelierihsan.com.' : 'Envoi momentanément indisponible : écrivez à contact@atelierihsan.com.' }, 503);
+  // Anti-abus : ce formulaire envoie un e-mail à l'adresse saisie. Pas de lien dans les champs libres
+  // (sinon le site pourrait servir à envoyer des messages piégés en son nom), et 3 envois par heure et par adresse IP.
+  if ([f.nom, f.commande, f.date, f.articles].some((v) => LIEN.test(v))) return json({ error: lang === 'en' ? 'Links are not accepted in this form.' : 'Les liens ne sont pas acceptés dans ce formulaire.' }, 400);
+  if (await tropDEnvois(request)) return json({ error: lang === 'en' ? 'Too many requests: please try again later or write to contact@atelierihsan.com.' : 'Trop de demandes : réessayez plus tard ou écrivez à contact@atelierihsan.com.' }, 429);
 
   const now = new Date();
   const when = stamp(now, lang);
