@@ -1,19 +1,20 @@
-/* Atelier Ihsān — consentement cookies + mesure des ventes (pixel Meta).
-   Rien n'est chargé chez Meta tant que le visiteur n'a pas cliqué « Accepter ».
+/* Atelier Ihsān — consentement cookies + mesure des ventes (pixel Meta) + Microsoft Clarity.
+   Rien n'est chargé chez Meta ni chez Microsoft tant que le visiteur n'a pas cliqué « Accepter ».
    Choix gardé 6 mois dans le navigateur ; lien « Cookies » en pied de page pour le changer. */
 (() => {
   'use strict';
   if (/^\/(de|nl)\//.test(location.pathname)) return;
   const PIXEL_ID = '1467439614906096';
+  const CLARITY_ID = 'zp0fqfluth';
   const KEY = 'ihsanConsent';
   const MAX_AGE = 1000 * 60 * 60 * 24 * 182;
   const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
   const CUR = EN ? 'USD' : 'EUR';
   const T = EN ? {
-    txt: 'We use a Meta (Facebook / Instagram) measurement cookie, only if you agree, to see which of our ads lead to orders. Refusing changes nothing on the shop.',
+    txt: 'Only if you agree, we use a Meta (Facebook / Instagram) measurement cookie to see which of our ads lead to orders, and Microsoft Clarity to see where pages are hard to use. Refusing changes nothing on the shop.',
     yes: 'Accept', no: 'Refuse', more: 'Privacy', href: '/en/privacy/'
   } : {
-    txt: 'Nous utilisons un cookie de mesure Meta (Facebook / Instagram), seulement si vous l’acceptez, pour savoir quelles publicités mènent à une commande. Refuser ne change rien à la boutique.',
+    txt: 'Seulement si vous l’acceptez, nous utilisons un cookie de mesure Meta (Facebook / Instagram) pour savoir quelles publicités mènent à une commande, et Microsoft Clarity pour voir où les pages sont difficiles à utiliser. Refuser ne change rien à la boutique.',
     yes: 'Accepter', no: 'Refuser', more: 'Confidentialité', href: '/confidentialite/'
   };
 
@@ -41,6 +42,19 @@
     window.fbq('init', PIXEL_ID);
     window.fbq('track', 'PageView');
     queue.splice(0).forEach(a => window.fbq.apply(null, a));
+    /* Microsoft Clarity (sans script en ligne) : mesure d'usage, jamais de publicité */
+    window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+    window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' });
+    const c = document.createElement('script');
+    c.async = true; c.src = 'https://www.clarity.ms/tag/' + CLARITY_ID;
+    document.head.appendChild(c);
+  };
+  /* au refus : on retire les cookies Clarity déjà posés */
+  const wipe = () => {
+    document.cookie.split(';').forEach(ck => {
+      const n = ck.split('=')[0].trim();
+      if (/^(_clck|_clsk|_fbp)/.test(n)) [location.hostname, '.' + location.hostname].forEach(d => { document.cookie = n + '=; Max-Age=0; path=/; domain=' + d; });
+    });
   };
   const track = (ev, params, opts) => {
     const args = ['track', ev, params || {}];
@@ -71,7 +85,7 @@
       b.addEventListener('click', () => {
         save(c); close();
         if (c === 'yes') load();
-        else if (loaded) location.reload(); /* retrait du consentement : on recharge sans le pixel */
+        else { if (window.clarity) window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }); wipe(); if (loaded) location.reload(); } /* retrait du consentement : on recharge sans le pixel */
       });
       return b;
     };
