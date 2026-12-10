@@ -20,8 +20,8 @@
   };
   const FOND = {
     enluminure: { nom: 'Enluminure', conseil: 'Une bordure de manuscrit précieux, sculptée en relief.' },
-    arche: { nom: 'Arche sculptée', conseil: "Une niche taillée dans la pierre : le mot est mis à l'honneur." },
-    zellige: { nom: 'Zellige en relief', conseil: 'Un mur de mosaïque ton sur ton autour du mot.' },
+    arche: { nom: 'Arche ornée', conseil: "Une niche taillée dans la pierre : le mot est mis à l'honneur." },
+    zellige: { nom: 'Zellige effet relief', conseil: 'Un mur de mosaïque ton sur ton autour du mot.' },
     medaillon: { nom: 'Médaillon', conseil: "Une rosace gravée derrière le mot, comme un sceau d'orfèvre." },
     moucharabieh: { nom: 'Moucharabieh', conseil: 'Un claustra de bois tourné qui encadre le mot.' },
     marbre: { nom: 'Papier marbré', conseil: "Des veines de marbre uniques sous un filet d'or." }
@@ -31,7 +31,7 @@
     const tr = (d, m) => Object.keys(m).forEach(k => { d[k].nom = m[k][0]; d[k].conseil = m[k][1]; });
     tr(PAL, { ivoire: ['Ivory & ink', 'The most timeless: it suits every wall and every frame.'], nuit: ['Night green & gold', 'The most precious: stunning on a light wall, with a black or wood frame.'], sable: ['Sand & terracotta', 'Warm and soft: ideal in a living room with natural tones.'], majorelle: ['Majorelle blue & gold', 'The boldest: a statement piece for a white wall.'], noir: ['Black & gold', 'Very graphic: perfect with a black frame in a modern home.'], rose: ['Powder pink & burgundy', 'Tender and bright: made for a bedroom or a new-baby gift.'] });
     tr(CAL, { naskh: ['Classic Naskh', 'Flowing and elegant: the most legible style, the script of fine books.'], koufi: ['Modern Kufic', 'Geometric and architectural: the most contemporary.'], ruqaa: ['Handwritten Ruqaa', 'Lively and spontaneous, as if drawn with a pen in one stroke.'] });
-    tr(FOND, { enluminure: ['Illumination', 'A precious manuscript border, carved in relief.'], arche: ['Carved arch', 'A niche cut into stone: the word takes pride of place.'], zellige: ['Zellige relief', 'A tone-on-tone mosaic wall around the word.'], medaillon: ['Medallion', "An engraved rosette behind the word, like a goldsmith's seal."], moucharabieh: ['Mashrabiya', 'A turned-wood lattice framing the word.'], marbre: ['Marbled paper', 'Unique marble veins beneath a gold rule.'] });
+    tr(FOND, { enluminure: ['Illumination', 'A precious manuscript border, with a printed relief effect.'], arche: ['Ornate arch', 'A niche cut into stone: the word takes pride of place.'], zellige: ['Zellige relief', 'A tone-on-tone mosaic wall around the word.'], medaillon: ['Medallion', "An engraved rosette behind the word, like a goldsmith's seal."], moucharabieh: ['Mashrabiya', 'A turned-wood lattice framing the word.'], marbre: ['Marbled paper', 'Unique marble veins beneath a gold rule.'] });
   }
   const CODE = { fond: { enluminure: 'a', arche: 'b', zellige: 'c', medaillon: 'd', moucharabieh: 'e', marbre: 'f' }, pal: { ivoire: 'a', nuit: 'b', sable: 'c', majorelle: 'd', noir: 'e', rose: 'f' }, cal: { naskh: 'a', koufi: 'b', ruqaa: 'c' } };
 
