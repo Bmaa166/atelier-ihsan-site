@@ -22,3 +22,11 @@
   X-Robots-Tag: noindex, nofollow
 /nl/*
   X-Robots-Tag: noindex, nofollow
+
+/assets/animaux/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  X-Robots-Tag: noindex
+
+/animaux/*
+  X-Robots-Tag: noindex, follow
