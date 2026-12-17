@@ -19,7 +19,7 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const clean = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim().slice(0, n);
 const cleanTxt = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’&,.!?-]/gu, '').replace(/\s{2,}/g, ' ').trim().slice(0, n);
 // Atelier guidé : style « nv-XYZ » = décor, harmonie, calligraphie (une lettre chacun).
-const NV = /^nv-([a-f])([a-f])([a-c])$/, NV_F = { a: ['Enluminure', 'Illumination', 'enluminure'], b: ['Arche sculptée', 'Carved arch', 'arche'], c: ['Zellige en relief', 'Zellige relief', 'zellige'], d: ['Médaillon', 'Medallion', 'medaillon'], e: ['Moucharabieh', 'Mashrabiya', 'moucharabieh'], f: ['Papier marbré', 'Marbled paper', 'marbre'] };
+const NV = /^nv-([a-f])([a-f])([a-c])$/, NV_F = { a: ['Enluminure', 'Illumination', 'enluminure'], b: ['Arche ornée', 'Ornate arch', 'arche'], c: ['Zellige effet relief', 'Zellige relief', 'zellige'], d: ['Médaillon', 'Medallion', 'medaillon'], e: ['Moucharabieh', 'Mashrabiya', 'moucharabieh'], f: ['Papier marbré', 'Marbled paper', 'marbre'] };
 const NV_P = { a: ['ivoire & encre', 'ivory & ink'], b: ['vert nuit & or', 'night green & gold'], c: ['sable & terracotta', 'sand & terracotta'], d: ['bleu Majorelle & or', 'Majorelle blue & gold'], e: ['noir & or', 'black & gold'], f: ['rose poudré & bordeaux', 'powder pink & burgundy'] }, NV_C = { a: 'naskh', b: ['koufique', 'kufic'], c: 'ruqaa' };
 const nvName = (st, en) => { const m = NV.exec(st), c = NV_C[m[3]]; return `${NV_F[m[1]][en ? 1 : 0]} · ${NV_P[m[2]][en ? 1 : 0]} · ${Array.isArray(c) ? c[en ? 1 : 0] : c}`; };
 const KINDS = { prenom: ['prénom', 'name'], couple: ['couple', 'couple'], famille: ['famille', 'family'], phrase: ['phrase', 'phrase'] };
@@ -73,7 +73,8 @@ export async function onRequestPost({ request, env }) {
     if (l.img) p.set(`line_items[${i}][price_data][product_data][images][0]`, `${origin}/assets/img/${l.img}`);
     for (const [k, v] of Object.entries(l.meta)) p.set(`line_items[${i}][price_data][product_data][metadata][${k}]`, String(v)); i++;
   }
-  p.set('mode', 'payment'); p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); if (!duo) p.set('allow_promotion_codes', 'true');
+  p.set('mode', 'payment'); p.set('excluded_payment_method_types[0]', 'klarna'); // choix de BMA (12/12) : pas de paiement fractionné Klarna
+   p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); if (!duo) p.set('allow_promotion_codes', 'true');
   p.set('success_url', `${origin}${en ? '/en/thank-you/' : '/merci/'}`); p.set('cancel_url', `${origin}${en ? '/en/basket/' : '/panier/'}`);
   p.set('custom_text[submit][message]', en ? `By paying, you agree to our terms of sale: ${origin}/en/terms/. Personalised creation: preview emailed before anything is printed.` : `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
   p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
