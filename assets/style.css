@@ -14,3 +14,13 @@
 .cookie-btn:hover,.cookie-btn:focus-visible{background:var(--em);color:var(--iv)}
 .cookie-link{color:inherit}
 .callout{background:#fbf8f2;border:1px solid var(--line);border-left:3px solid var(--gold);padding:18px 22px 8px;margin:8px 0 28px;border-radius:var(--r)}.callout h2{font-size:26px;margin-top:0}
+.arrivee{margin:0;padding:12px 14px;border:1px solid var(--line);font-size:15px;color:var(--em)}
+.ask{margin:22px 0 26px;padding:18px 20px;background:var(--iv2);border-radius:var(--r)}
+.ask p{margin:0}
+.ask .ask-t{font:500 21px/1.2 var(--serif);color:var(--em);margin-bottom:12px}
+.ask-l{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.ask-l .btn,.btn-wa{padding:13px 20px;font-size:13px;letter-spacing:.08em}
+.ask .ask-n,.ask-n{font-size:14px;color:var(--mut);margin-top:10px}
+.ask a:not(.btn),.ask-n a{color:var(--em)}
+table.sizes.occ th,table.sizes.occ td{text-align:left;padding-left:14px}
+.config .buy-note{display:block}
