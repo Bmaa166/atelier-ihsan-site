@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env }) {
   const nCadres = L.reduce((a, l) => a + (l.cadre ? l.qty : 0), 0), duo = nCadres >= 2;
   if (duo) {
     const k = L.reduce((m, l, j) => l.cadre && (m < 0 || l.amount < L[m].amount) ? j : m, -1), l = L[k], r = nCadres >= 3 ? 15 : 10;
-    const remise = { ...l, qty: 1, amount: Math.round(l.amount * (100 - r) / 100), name: `${l.name} (${en ? `${r}% off, frame bundle` : `−${r} %, offre duo`})`, meta: { ...l.meta, offre: `-${r}%` } };
+    const remise = { ...l, qty: 1, amount: Math.round(l.amount * (100 - r) / 100), name: `${l.name} (${en ? `${r}% off, frame bundle` : `−${r} %, offre ${r === 15 ? "trio" : "duo"}`})`, meta: { ...l.meta, offre: `-${r}%` } };
     if (l.qty > 1) { l.qty -= 1; L.splice(k + 1, 0, remise); } else L[k] = remise;
   }
   for (const l of L) {
