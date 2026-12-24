@@ -4,6 +4,8 @@
 // Prix en centimes. Version anglaise : dollars US ; version française : euros (prix ronds, pas une conversion).
 const CADRE_USD = { A4: 5400, A3: 6900, A2: 10900 }, PERSO_USD = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
 const CADRE_EUR = { A4: 5200, A3: 6900, A2: 10500 }, PERSO_EUR = { PDF: 1290, A4: 5900, A3: 7900, A2: 11500 };
+// Royaume-Uni : prix ronds en livres, mêmes montants que functions/en/_middleware.js.
+const CADRE_GBP = { A4: 4500, A3: 5900, A2: 8900 }, PERSO_GBP = { PDF: 1090, A4: 4900, A3: 6500, A2: 9500 };
 // Bijoux gravés (atelier partenaire Gingerlily, France) : vendus en euros, livrés en France et en Belgique.
 const BIJOU = { col: 5900, bra: 6500 }, BIJOU_NOM = { col: ['Collier', 'Necklace'], bra: ['Bracelet', 'Bracelet'] }, BIJOU_FIN = { or: ['doré', 'gold'], ar: ['argenté', 'silver'] };
 const FIN_DISPO = ['or']; // l'argenté s'ajoute ici quand la médaille acier de l'atelier est en stock
@@ -32,7 +34,7 @@ export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
   let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
-  const en = body.lang === 'en', cur = en ? 'usd' : 'eur', CADRE = en ? CADRE_USD : CADRE_EUR, PERSO = en ? PERSO_USD : PERSO_EUR;
+  const en = body.lang === 'en', gb = en && body.cur === 'gbp', cur = gb ? 'gbp' : en ? 'usd' : 'eur', CADRE = gb ? CADRE_GBP : en ? CADRE_USD : CADRE_EUR, PERSO = gb ? PERSO_GBP : en ? PERSO_USD : PERSO_EUR;
   const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
   if (!items.length) return json({ error: 'panier vide' }, 400);
   const p = new URLSearchParams(); let ship = false, bijou = false, i = 0; const L = [];

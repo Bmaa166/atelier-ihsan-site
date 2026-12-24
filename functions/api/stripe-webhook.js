@@ -64,7 +64,7 @@ async function brevo(env, path, method, body) {
 const SHOP = 'contact@atelierihsan.com';
 const TEL = '33784914032'; // numéro WhatsApp déjà public sur /contact/
 const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', date: 'Date', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
-const prix = (n, cur) => `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${String(cur || '').toUpperCase() === 'EUR' ? '€' : String(cur || '').toUpperCase()}`;
+const prix = (n, cur) => { const c = String(cur || '').toUpperCase(); return `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${{ EUR: '€', GBP: '£' }[c] || c}`; };
 const gsm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 
 function taches(lignes) {
@@ -94,7 +94,7 @@ async function alerte(env, s, lignes, etat) {
     + `<p><b>Livraison</b><br>${adresse.map(esc).join('<br>')}</p>`
     + (attente ? '' : `<p><b>À faire</b></p><ol>${taches(lignes).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`)
     + `<p><a href="${lien}">Ouvrir le paiement dans Stripe</a></p><p style="font-size:12px;color:#6B6B6B">Répondre à ce mail écrit directement au client. Référence : ${esc(s.id)}</p></div>`;
-  const texte = `${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`;
+  const texte = `${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR').replace('£', 'GBP')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`;
   const envois = [], tel = String(env.ALERTE_TEL || TEL).replace(/\D/g, '');
   if (tel.length >= 10) envois.push(['SMS', brevo(env, '/transactionalSMS/sms', 'POST', { sender: 'Ihsan', recipient: tel, content: gsm(`Atelier Ihsan : ${texte}`).slice(0, 155), type: 'transactional', unicodeEnabled: false })]);
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) envois.push(['Telegram', fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: `🛒 Atelier Ihsān : ${attente ? 'commande en attente de paiement' : 'commande payée'}, ${total}${lignes.length ? ', ' + lignes.length + ' article(s)' : ''}.\nDétail et marche à suivre dans l'e-mail.`.slice(0, 1500), disable_web_page_preview: true }) })]);

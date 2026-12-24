@@ -9,7 +9,7 @@
   const KEY = 'ihsanConsent';
   const MAX_AGE = 1000 * 60 * 60 * 24 * 182;
   const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
-  const CUR = EN ? 'USD' : 'EUR';
+  const CUR = EN ? (document.documentElement.dataset.cur || 'USD') : 'EUR';
   const T = EN ? {
     txt: 'Only if you agree, we use a Meta (Facebook / Instagram) measurement cookie to see which of our ads lead to orders, and Microsoft Clarity to see where pages are hard to use. Refusing changes nothing on the shop.',
     yes: 'Accept', no: 'Refuse', more: 'Privacy', href: '/en/privacy/'
