@@ -9,10 +9,12 @@ const BIJOU = { col: 5900, bra: 6500 }, BIJOU_NOM = { col: ['Collier', 'Necklace
 const FIN_DISPO = ['or']; // l'argenté s'ajoute ici quand la médaille acier de l'atelier est en stock
 const PAYS_BIJOU = ['FR', 'BE'], ARABE = /^[\u0621-\u0652\u0670\u0671\u067E\u0686\u0698\u06A4\u06A9\u06AF\u06CC ]{1,16}$/; // mêmes lettres que l'atelier
 const MOTS = ['bismillah', 'alhamdulillah', 'ma-sha-allah', 'salam', 'hubb', 'sabr', 'amal'];
+// Dessins uniques : un seul décor, propre à l'œuvre.
+const UNIQUES = { maman: 'guirlande', maison: 'riad' };
 const STYLES = ['jardin', 'zellige', 'lanternes'], PSTYLES = [...STYLES, 'ivoire', 'emeraude', 'sable'], CADRES = ['blanc', 'bois', 'noir'];
-const NOMS = { bismillah: 'Bismillah', alhamdulillah: 'Alhamdulillah', 'ma-sha-allah': 'Ma sha Allah', salam: 'Salam', hubb: 'Hubb', sabr: 'Sabr', amal: 'Amal' };
-const COLL = { jardin: "Jardin d'olivier", zellige: 'Zellige royal', lanternes: 'Nuit des lanternes', ivoire: 'Signature ivoire', emeraude: 'Signature émeraude', sable: 'Signature sable' }, FIN = { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
-const COLL_EN = { jardin: 'Olive Garden', zellige: 'Royal Zellige', lanternes: 'Night of Lanterns', ivoire: 'Signature Ivory', emeraude: 'Signature Emerald', sable: 'Signature Sand' }, FIN_EN = { blanc: 'white', bois: 'natural wood', noir: 'black' };
+const NOMS = { bismillah: 'Bismillah', alhamdulillah: 'Alhamdulillah', 'ma-sha-allah': 'Ma sha Allah', salam: 'Salam', hubb: 'Hubb', sabr: 'Sabr', amal: 'Amal', maman: 'Maman', maison: 'Bénédiction de la maison' }, NOMS_EN = { ...NOMS, maman: 'Mum', maison: 'Home blessing' };
+const COLL = { jardin: "Jardin d'olivier", zellige: 'Zellige royal', lanternes: 'Nuit des lanternes', ivoire: 'Signature ivoire', emeraude: 'Signature émeraude', sable: 'Signature sable', guirlande: 'Guirlande de fleurs', riad: 'Porte de riad' }, FIN = { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
+const COLL_EN = { jardin: 'Olive Garden', zellige: 'Royal Zellige', lanternes: 'Night of Lanterns', ivoire: 'Signature Ivory', emeraude: 'Signature Emerald', sable: 'Signature Sand', guirlande: 'Flower garland', riad: 'Riad door' }, FIN_EN = { blanc: 'white', bois: 'natural wood', noir: 'black' };
 const PAYS = ['FR', 'BE', 'CH', 'LU', 'MC', 'DE', 'NL', 'AT', 'ES', 'PT', 'IT', 'IE', 'DK', 'SE', 'FI', 'NO', 'PL', 'GB', 'CA', 'US'];
 const ORIGINS = ['https://atelierihsan.com', 'https://www.atelierihsan.com', 'https://atelier-ihsan.pages.dev'];
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -42,8 +44,9 @@ export async function onRequestPost({ request, env }) {
     const sku = String(it.sku || '');
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
-      if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
-      name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
+      const styleOk = Object.hasOwn(UNIQUES, mot) ? it.style === UNIQUES[mot] : MOTS.includes(mot) && STYLES.includes(it.style);
+      if (!styleOk || !Object.hasOwn(CADRE, String(it.format)) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
+      name = en ? `${NOMS_EN[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en && !UNIQUES[mot] ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
       const nv = typeof it.style === 'string' && NV.test(it.style); if (!PERSO[it.format] || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
       const kind = KINDS[it.kind] ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
