@@ -75,7 +75,7 @@ function taches(lignes) {
   if (a((l) => l.meta.type === 'cadre' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push(`Cadre : commander chez Gelato en version « Ready-to-Hang »${perso ? " (pour une création personnalisée, seulement après l'accord du client)" : ''}, recopier l'adresse à l'identique.`);
   if (a((l) => l.meta.type === 'bijou')) t.push("Bijou : relire le prénom en arabe, commander chez Gingerlily, demander le point relais au client. Délai annoncé : expédié sous 48 h ouvrées.");
   if (!t.length) t.push('Articles non lus chez Stripe : ouvrir le paiement pour voir la commande.');
-  t.push('Envoyer le suivi au client dès l\'expédition.');
+  if (a((l) => l.meta.type === 'cadre' || l.meta.type === 'bijou' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push('Envoyer le suivi au client dès l\'expédition.');
   return t;
 }
 

@@ -44,10 +44,10 @@ export async function onRequestPost({ request, env }) {
     const sku = String(it.sku || '');
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
-      if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
+      if (!MOTS.includes(mot) || !Object.hasOwn(CADRE, String(it.format)) || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
       name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
-      const nv = typeof it.style === 'string' && NV.test(it.style); if (!PERSO[it.format] || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
+      const nv = typeof it.style === 'string' && NV.test(it.style); if (!Object.hasOwn(PERSO, String(it.format)) || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
       const kind = KINDS[it.kind] ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
       const date = kind === 'couple' && typeof it.date === 'string' && /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(it.date.trim()) ? it.date.trim() : '';
       const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
