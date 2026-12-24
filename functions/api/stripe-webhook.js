@@ -3,6 +3,9 @@
 // 1) vérifie la signature Stripe (STRIPE_WEBHOOK_SECRET) : sans elle, rien n'est fait ;
 // 2) ajoute ou met à jour le client dans Brevo (liste FR ou EN) → les relances J+10 … J+365 partent du scénario Brevo ;
 // 3) envoie tout de suite l'e-mail de remerciement (Brevo, expéditeur contact@atelierihsan.com).
+// 4) prévient l'atelier : e-mail détaillé à contact@atelierihsan.com + SMS (Brevo, crédits déjà achetés), avec la liste de ce
+//    qu'il reste à faire. Part aussi si le mail client échoue ou si le paiement est en attente. Un échec ici ne gêne jamais le client.
+// Facultatif : ALERTE_TEL (autre numéro pour le SMS, « non » pour le couper), ALERTE_EMAIL (adresse en plus).
 // Secrets à ajouter par BMA dans Cloudflare Pages (chiffrés) : STRIPE_WEBHOOK_SECRET, BREVO_API_KEY.
 // Variables simples (non secrètes) : BREVO_LIST_FR, BREVO_LIST_EN (numéros des listes Brevo).
 // Aucune donnée de carte ne passe ici : seulement l'e-mail, le prénom, la langue et le nom des articles.
@@ -47,31 +50,89 @@ async function brevo(env, path, method, body) {
   return fetch(`https://api.brevo.com/v3${path}`, { method, headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: body ? JSON.stringify(body) : undefined });
 }
 
+// ---------- Alerte à l'atelier ----------
+const SHOP = 'contact@atelierihsan.com';
+const TEL = '33784914032'; // numéro WhatsApp déjà public sur /contact/
+const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', date: 'Date', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
+const prix = (n, cur) => `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${String(cur || '').toUpperCase() === 'EUR' ? '€' : String(cur || '').toUpperCase()}`;
+const gsm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+
+function taches(lignes) {
+  const t = [], a = (f) => lignes.some(f);
+  const perso = a((l) => l.meta.type === 'perso');
+  if (perso) t.push("Relire le texte et l'arabe, puis envoyer l'aperçu au client (message A1). Rien n'est imprimé sans son accord écrit.");
+  if (a((l) => l.meta.type === 'perso' && l.meta.format === 'PDF')) t.push('Fichier PDF : après son accord, envoyer le fichier par e-mail.');
+  if (a((l) => l.meta.type === 'cadre' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push(`Cadre : commander chez Gelato en version « Ready-to-Hang »${perso ? " (pour une création personnalisée, seulement après l'accord du client)" : ''}, recopier l'adresse à l'identique.`);
+  if (a((l) => l.meta.type === 'bijou')) t.push("Bijou : relire le prénom en arabe, commander chez Gingerlily, demander le point relais au client. Délai annoncé : expédié sous 48 h ouvrées.");
+  if (!t.length) t.push('Articles non lus chez Stripe : ouvrir le paiement pour voir la commande.');
+  t.push('Envoyer le suivi au client dès l\'expédition.');
+  return t;
+}
+
+async function alerte(env, s, lignes, etat) {
+  const c = s.customer_details || {}, liv = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {}, ad = liv.address || c.address || {};
+  const attente = etat === 'attente', total = prix(s.amount_total, s.currency);
+  const adresse = [liv.name || c.name, ad.line1, ad.line2, [ad.postal_code, ad.city].filter(Boolean).join(' '), ad.state, ad.country].filter(Boolean);
+  const pi = typeof s.payment_intent === 'string' ? s.payment_intent : '';
+  const lien = pi ? `https://dashboard.stripe.com/payments/${encodeURIComponent(pi)}` : 'https://dashboard.stripe.com/payments';
+  const art = lignes.map((l) => `<li><b>${esc(l.nom)}</b>${Object.keys(CHAMPS).filter((k) => l.meta[k]).map((k) => `<br>${CHAMPS[k]} : ${esc(l.meta[k])}`).join('')}</li>`).join('');
+  const titre = attente ? 'Commande en attente de paiement' : 'Nouvelle commande payée';
+  const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1E2A26;max-width:600px"><h2 style="margin:0 0 6px">${titre} : ${esc(total)}</h2>`
+    + (attente ? '<p><b>Ne rien fabriquer</b> : le paiement n\'est pas encore confirmé par Stripe.</p>' : '')
+    + (etat === 'mail-echoue' ? '<p style="color:#B00020"><b>Le mail de remerciement au client n\'est pas parti.</b> Stripe réessaie tout seul ; s\'il n\'arrive pas dans l\'heure, écrire au client.</p>' : '')
+    + `<ul>${art || '<li>Articles non lus, voir Stripe</li>'}</ul><p><b>Client</b><br>${esc(c.name)}<br>${esc(c.email || s.customer_email)}<br>${esc(c.phone)}<br>Langue : ${esc(s.metadata.langue)}</p>`
+    + `<p><b>Livraison</b><br>${adresse.map(esc).join('<br>')}</p>`
+    + (attente ? '' : `<p><b>À faire</b></p><ol>${taches(lignes).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`)
+    + `<p><a href="${lien}">Ouvrir le paiement dans Stripe</a></p><p style="font-size:12px;color:#6B6B6B">Répondre à ce mail écrit directement au client. Référence : ${esc(s.id)}</p></div>`;
+  const client = c.email || s.customer_email;
+  const to = [{ email: SHOP }]; if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.ALERTE_EMAIL || '')) to.push({ email: env.ALERTE_EMAIL });
+  const envois = [brevo(env, '/smtp/email', 'POST', { sender: { name: 'COMMANDE Atelier Ihsān', email: SHOP }, ...(client ? { replyTo: { email: client } } : {}), to, subject: `${attente ? '[EN ATTENTE]' : '[COMMANDE]'} Atelier Ihsān : ${total}${lignes.length ? ' · ' + lignes[0].nom : ''}`.slice(0, 180), htmlContent: html, tags: ['alerte-commande'] })];
+  const tel = String(env.ALERTE_TEL || TEL).replace(/\D/g, '');
+  if (tel.length >= 10) envois.push(brevo(env, '/transactionalSMS/sms', 'POST', { sender: 'Ihsan', recipient: tel, content: gsm(`Atelier Ihsan : ${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`).slice(0, 155), type: 'transactional', unicodeEnabled: false }));
+  const r = await Promise.allSettled(envois);
+  for (const [i, x] of r.entries()) if (x.status !== 'fulfilled' || !x.value.ok) console.log('alerte', i ? 'sms' : 'mail', x.status === 'fulfilled' ? `${x.value.status} ${(await x.value.text()).slice(0, 200)}` : 'réseau');
+}
+
+// Stripe réessaie pendant 3 jours si le mail client échoue : une seule alerte par commande et par état (mémoire du centre de données, au mieux).
+async function dejaAlerte(id, etat) {
+  try {
+    const cle = new Request(`${ORIGIN}/__alerte/${encodeURIComponent(id)}/${etat}`);
+    if (await caches.default.match(cle)) return true;
+    await caches.default.put(cle, new Response('1', { headers: { 'Cache-Control': 'max-age=259200' } }));
+  } catch (e) {}
+  return false;
+}
+async function prevenir(env, s, lignes, etat) {
+  try { if (!(await dejaAlerte(s.id, etat))) await alerte(env, s, lignes, etat); } catch (e) { console.log('alerte', e.message); }
+}
+
 export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 200000) return json({ error: 'trop long' }, 413);
   if (!(await verify(raw, request.headers.get('Stripe-Signature'), env.STRIPE_WEBHOOK_SECRET))) return json({ error: 'signature invalide' }, 400);
   let ev; try { ev = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
-  if (ev.type !== 'checkout.session.completed') return json({ ok: true, ignore: ev.type });
-  const s = ev.data && ev.data.object; if (!s || s.mode !== 'payment' || s.payment_status !== 'paid') return json({ ok: true, ignore: 'non payé' });
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(ev.type)) return json({ ok: true, ignore: ev.type });
+  const s = ev.data && ev.data.object; if (!s || s.mode !== 'payment') return json({ ok: true, ignore: 'non payé' });
   // Le compte Stripe est partagé : on ne traite que les commandes de la boutique.
   if (!(s.metadata && (s.metadata.langue === 'fr' || s.metadata.langue === 'en'))) return json({ ok: true, ignore: 'autre boutique' });
   if (!env.BREVO_API_KEY) return json({ error: 'e-mail non configuré' }, 503);
+  if (s.payment_status === 'unpaid') { await prevenir(env, s, [], 'attente'); return json({ ok: true, attente: true }); }
   const lang = s.metadata.langue;
   const email = (s.customer_details && s.customer_details.email) || s.customer_email || '';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: true, ignore: 'pas d\'e-mail' });
   const full = (s.customer_details && s.customer_details.name) || '';
   const prenom = full.trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 30);
 
   // Articles de la commande (nom + description) ; si la lecture échoue, l'e-mail part quand même.
-  let articles = [], perso = false, cadre = false, bijou = false;
+  let articles = [], lignes = [], perso = false, cadre = false, bijou = false;
   try {
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}/line_items?limit=20&expand[]=data.price.product`, { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Stripe-Version': '2025-09-30.clover' } });
     if (r.ok) for (const li of (await r.json()).data || []) {
       const prod = li.price && li.price.product; const meta = (prod && prod.metadata) || {};
       if (meta.type === 'perso') perso = true; if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
+      lignes.push({ nom: `${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || 'Article'}`.slice(0, 160), meta });
       articles.push(`${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || ''}`.slice(0, 160));
     }
   } catch (e) { console.log('line_items', e.message); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { await prevenir(env, s, lignes, 'mail-echoue'); return json({ ok: true, ignore: 'pas d\'e-mail' }); }
 
   // Anti-doublon : Stripe peut renvoyer le même événement ; on garde l'identifiant de la dernière session dans Brevo.
   try { const c = await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET'); if (c.ok) { const d = await c.json(); if (d.attributes && d.attributes.DERNIERE_SESSION === s.id) return json({ ok: true, deja: true }); } } catch (e) {}
@@ -79,12 +140,13 @@ export async function onRequestPost({ request, env }) {
   const list = parseInt(lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
   const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou);
   const rm = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: 'contact@atelierihsan.com' }, replyTo: { email: 'contact@atelierihsan.com', name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['merci', lang] });
-  if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
+  if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); await prevenir(env, s, lignes, 'mail-echoue'); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
 
   // Après l'envoi seulement : fiche client (déclenche le scénario de relances Brevo) + identifiant anti-doublon.
   const contact = { email, updateEnabled: true, attributes: { PRENOM: prenom, LANGUE: lang, DERNIERE_COMMANDE: new Date().toISOString().slice(0, 10), DERNIERE_SESSION: s.id, ARTICLES: articles.join(' | ').slice(0, 250), PERSO: perso, CLIENT: true } };
   if (list) contact.listIds = [list];
   const rc = await brevo(env, '/contacts', 'POST', contact); if (!rc.ok) console.log('brevo contact', rc.status, await rc.text());
+  await prevenir(env, s, lignes, 'payee');
   return json({ ok: true });
 }
 
