@@ -5,13 +5,14 @@
 // 3) envoie tout de suite l'e-mail de remerciement (Brevo, expéditeur contact@atelierihsan.com).
 // 4) prévient l'atelier : e-mail détaillé à contact@atelierihsan.com + SMS (Brevo, crédits déjà achetés), avec la liste de ce
 //    qu'il reste à faire. Part aussi si le mail client échoue ou si le paiement est en attente. Un échec ici ne gêne jamais le client.
-// Facultatif : ALERTE_TEL (autre numéro pour le SMS, « non » pour le couper), ALERTE_EMAIL (adresse en plus).
+//    Le SMS et Telegram partent d'abord : si l'un échoue, la raison est écrite dans l'e-mail d'alerte.
+// Facultatif : TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID (secrets, message Telegram sans donnée client), ALERTE_TEL (autre numéro pour le SMS, « non » pour le couper), ALERTE_EMAIL (adresse en plus).
 // Secrets à ajouter par BMA dans Cloudflare Pages (chiffrés) : STRIPE_WEBHOOK_SECRET, BREVO_API_KEY.
 // Variables simples (non secrètes) : BREVO_LIST_FR, BREVO_LIST_EN (numéros des listes Brevo).
 // Aucune donnée de carte ne passe ici : seulement l'e-mail, le prénom, la langue et le nom des articles.
 
 const ORIGIN = 'https://atelierihsan.com';
-const CODE = 'MERCI10'; // code promo Stripe −10 %, limité aux paiements en USD (= boutique Atelier Ihsān)
+const CODE = 'MERCI10'; // code promo Stripe −10 %, valable dans toutes les devises (Stripe, depuis le 24/12/2026)
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -31,13 +32,22 @@ async function verify(raw, header, secret) {
   return v1s.some((v) => sameText(v, expected));
 }
 
-function mail(lang, prenom, articles, perso, cadre, bijou) {
+// Prénom pour « Bonjour … » : jamais le nom d'une société (carte professionnelle), ni une civilité, ni une initiale.
+const SOCIETE = /(^|[\s.,])(llc|ltd|limited|inc|corp|gmbh|sarl|sas|sasu|eurl|srl|plc|studio|company|agency|agence|association|soci[eé]t[eé]|entreprise|boutique|holding|group|groupe)([\s.,]|$)/i;
+export function prenomDe(nom) {
+  const full = String(nom || '').trim(); if (!full || SOCIETE.test(full)) return '';
+  const mots = full.split(/\s+/).filter((m) => !/^(m|mr|mrs|ms|miss|mme|mlle|dr|monsieur|madame|mademoiselle)\.?$/i.test(m));
+  const p = (mots[0] || '').replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 30); if ([...p].length < 2) return '';
+  return p === p.toUpperCase() ? p.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : p;
+}
+
+function mail(lang, prenom, articles, perso, cadre, bijou, fichier) {
   const en = lang === 'en';
   const hi = prenom ? (en ? `Dear ${esc(prenom)},` : `Bonjour ${esc(prenom)},`) : (en ? 'Hello,' : 'Bonjour,');
   const list = articles.length ? `<ul style="padding-left:18px;margin:8px 0 16px">${articles.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
   const next = en
-    ? [perso ? 'Your personalised creation: we check the Arabic script by hand and email you the final preview. Nothing is printed until you approve it.' : '', cadre ? 'Your frame is printed and mounted to order in the partner workshop closest to you, then shipped with free delivery. If it arrives damaged, just reply with a photo: we reprint it or refund you.' : ''].filter(Boolean)
-    : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', perso ? "Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail. Rien n'est imprimé sans votre accord." : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
+    ? [perso ? `Your personalised creation: we check the Arabic script by hand and email you the final preview within one working day. ${fichier ? 'Once you approve it, we email you the file, ready to print.' : 'Nothing is printed until you approve it.'}` : '', cadre ? 'Your frame is printed and mounted to order in the partner workshop closest to you, then shipped with free delivery. If it arrives damaged, just reply with a photo: we reprint it or refund you.' : ''].filter(Boolean)
+    : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', perso ? `Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées. ${fichier ? 'Dès votre accord, vous recevez par e-mail le fichier prêt à imprimer.' : "Rien n'est imprimé sans votre accord."}` : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
   const subject = en ? 'Thank you for your order at Atelier Ihsān' : 'Merci pour votre commande chez Atelier Ihsān';
   const body = en
     ? `<p>${hi}</p><p>Thank you for your order. Atelier Ihsān is a small independent workshop, and every order really matters to us. Here is what you ordered:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}<p>As a thank-you, here is <b>10% off your next order</b> on atelierihsan.com with the code <b style="letter-spacing:1px">${CODE}</b> (enter it on the payment page, under “Add promotion code”).</p><p>A question, a wish for another word or name? Simply reply to this email: I read every message myself.</p><p>With gratitude,<br>The founder of Atelier Ihsān</p>`
@@ -84,13 +94,17 @@ async function alerte(env, s, lignes, etat) {
     + `<p><b>Livraison</b><br>${adresse.map(esc).join('<br>')}</p>`
     + (attente ? '' : `<p><b>À faire</b></p><ol>${taches(lignes).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`)
     + `<p><a href="${lien}">Ouvrir le paiement dans Stripe</a></p><p style="font-size:12px;color:#6B6B6B">Répondre à ce mail écrit directement au client. Référence : ${esc(s.id)}</p></div>`;
+  const texte = `${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`;
+  const envois = [], tel = String(env.ALERTE_TEL || TEL).replace(/\D/g, '');
+  if (tel.length >= 10) envois.push(['SMS', brevo(env, '/transactionalSMS/sms', 'POST', { sender: 'Ihsan', recipient: tel, content: gsm(`Atelier Ihsan : ${texte}`).slice(0, 155), type: 'transactional', unicodeEnabled: false })]);
+  if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) envois.push(['Telegram', fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: `🛒 Atelier Ihsān : ${attente ? 'commande en attente de paiement' : 'commande payée'}, ${total}${lignes.length ? ', ' + lignes.length + ' article(s)' : ''}.\nDétail et marche à suivre dans l'e-mail.`.slice(0, 1500), disable_web_page_preview: true }) })]);
+  const r = await Promise.allSettled(envois.map((e) => e[1])), pannes = [];
+  for (const [n, x] of r.entries()) if (x.status !== 'fulfilled' || !x.value.ok) { const m = x.status === 'fulfilled' ? `${x.value.status} ${(await x.value.text().catch(() => '')).slice(0, 200)}` : 'pas de réponse'; pannes.push(`${envois[n][0]} : ${m}`); console.log('alerte', envois[n][0], m); }
+  const note = pannes.length ? `<p style="font-size:13px;color:#B00020">Alerte sur téléphone non partie. ${pannes.map(esc).join(' · ')}</p>` : '';
   const client = c.email || s.customer_email;
   const to = [{ email: SHOP }]; if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.ALERTE_EMAIL || '')) to.push({ email: env.ALERTE_EMAIL });
-  const envois = [brevo(env, '/smtp/email', 'POST', { sender: { name: 'COMMANDE Atelier Ihsān', email: SHOP }, ...(client ? { replyTo: { email: client } } : {}), to, subject: `${attente ? '[EN ATTENTE]' : '[COMMANDE]'} Atelier Ihsān : ${total}${lignes.length ? ' · ' + lignes[0].nom : ''}`.slice(0, 180), htmlContent: html, tags: ['alerte-commande'] })];
-  const tel = String(env.ALERTE_TEL || TEL).replace(/\D/g, '');
-  if (tel.length >= 10) envois.push(brevo(env, '/transactionalSMS/sms', 'POST', { sender: 'Ihsan', recipient: tel, content: gsm(`Atelier Ihsan : ${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`).slice(0, 155), type: 'transactional', unicodeEnabled: false }));
-  const r = await Promise.allSettled(envois);
-  for (const [i, x] of r.entries()) if (x.status !== 'fulfilled' || !x.value.ok) console.log('alerte', i ? 'sms' : 'mail', x.status === 'fulfilled' ? `${x.value.status} ${(await x.value.text()).slice(0, 200)}` : 'réseau');
+  const m = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'COMMANDE Atelier Ihsān', email: SHOP }, ...(client ? { replyTo: { email: client } } : {}), to, subject: `${attente ? '[EN ATTENTE]' : '[COMMANDE]'} Atelier Ihsān : ${total}${lignes.length ? ' · ' + lignes[0].nom : ''}`.slice(0, 180), htmlContent: html + note, tags: ['alerte-commande'] });
+  if (!m.ok) console.log('alerte mail', m.status, (await m.text()).slice(0, 200));
 }
 
 // Stripe réessaie pendant 3 jours si le mail client échoue : une seule alerte par commande et par état (mémoire du centre de données, au mieux).
@@ -119,15 +133,15 @@ export async function onRequestPost({ request, env }) {
   const lang = s.metadata.langue;
   const email = (s.customer_details && s.customer_details.email) || s.customer_email || '';
   const full = (s.customer_details && s.customer_details.name) || '';
-  const prenom = full.trim().split(/\s+/)[0].replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 30);
+  const prenom = prenomDe(full);
 
   // Articles de la commande (nom + description) ; si la lecture échoue, l'e-mail part quand même.
-  let articles = [], lignes = [], perso = false, cadre = false, bijou = false;
+  let articles = [], lignes = [], perso = false, cadre = false, bijou = false, fichier = false, persoCadre = false;
   try {
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}/line_items?limit=20&expand[]=data.price.product`, { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Stripe-Version': '2025-09-30.clover' } });
     if (r.ok) for (const li of (await r.json()).data || []) {
       const prod = li.price && li.price.product; const meta = (prod && prod.metadata) || {};
-      if (meta.type === 'perso') perso = true; if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
+      if (meta.type === 'perso') { perso = true; if (meta.format === 'PDF') fichier = true; else persoCadre = true; } if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
       lignes.push({ nom: `${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || 'Article'}`.slice(0, 160), meta });
       articles.push(`${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || ''}`.slice(0, 160));
     }
@@ -138,7 +152,7 @@ export async function onRequestPost({ request, env }) {
   try { const c = await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET'); if (c.ok) { const d = await c.json(); if (d.attributes && d.attributes.DERNIERE_SESSION === s.id) return json({ ok: true, deja: true }); } } catch (e) {}
 
   const list = parseInt(lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
-  const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou);
+  const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou, fichier && !persoCadre);
   const rm = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: 'contact@atelierihsan.com' }, replyTo: { email: 'contact@atelierihsan.com', name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['merci', lang] });
   if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); await prevenir(env, s, lignes, 'mail-echoue'); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
 
