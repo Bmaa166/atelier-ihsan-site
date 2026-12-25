@@ -23,4 +23,4 @@
 .ask .ask-n,.ask-n{font-size:14px;color:var(--mut);margin-top:10px}
 .ask a:not(.btn),.ask-n a{color:var(--em)}
 table.sizes.occ th,table.sizes.occ td{text-align:left;padding-left:14px}
-.config .buy-note{display:block}
+.config .buy-note{display:block}.cart-rappel{margin:0 0 .9rem;font-size:.88rem;line-height:1.4}.cart-rappel label{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}.cart-rappel input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:#0F3D33}.cart-rappel input[type=email]{display:block;width:100%;box-sizing:border-box;margin-top:.6rem;padding:.7rem .8rem;font:inherit;font-size:16px;color:#1E2A26;background:#fff;border:1px solid #8a8071;border-radius:6px}.cart-rappel input[hidden],.cart-rappel-err[hidden]{display:none}.cart-rappel-err{margin:.4rem 0 0;color:#B00020}
