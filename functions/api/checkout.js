@@ -90,7 +90,13 @@ export async function onRequestPost({ request, env }) {
   if (ship) { (bijou ? PAYS_BIJOU : PAYS).forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
     p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', en ? 'Free delivery' : 'Livraison offerte');
     p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', cur); }
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
+  // Panier laissé : Stripe demande l'accord du client pour un e-mail, puis donne un lien qui rouvre le même panier (voir stripe-webhook.js).
+  const RELANCE = { 'consent_collection[promotions]': 'auto', 'after_expiration[recovery][enabled]': 'true', 'after_expiration[recovery][allow_promotion_codes]': duo ? 'false' : 'true' };
+  for (const [k, v] of Object.entries(RELANCE)) p.set(k, v);
+  const creer = () => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
+  let r = await creer();
+  // La relance est un plus : si Stripe refuse une de ces options, le paiement repart sans elle au lieu d'être bloqué.
+  if (r.status === 400) { console.log('stripe sans relance', (await r.clone().text()).slice(0, 300)); for (const k of Object.keys(RELANCE)) p.delete(k); r = await creer(); }
   if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
   const s = await r.json(); if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) return json({ error: 'paiement indisponible' }, 502);
   return json({ url: s.url });
