@@ -19,11 +19,13 @@ export async function onRequest({ request, next }) {
   const u = new URL(request.url), choix = (u.searchParams.get('currency') || '').toUpperCase();
   const pays = (request.cf && request.cf.country) || request.headers.get('CF-IPCountry') || '';
   const gbp = choix === 'GBP' || (choix !== 'USD' && pays === 'GB');
-  if (!gbp || request.method !== 'GET' || u.pathname.startsWith('/en/printables')) return next();
+  if (!gbp || request.method !== 'GET' ) return next();
   const req = new Request(request); req.headers.delete('If-None-Match'); req.headers.delete('If-Modified-Since');
   const r = await next(req);
   if (r.status !== 200 || !(r.headers.get('Content-Type') || '').includes('text/html')) return r;
   const headers = new Headers(r.headers); headers.delete('ETag'); headers.delete('Last-Modified'); headers.delete('Content-Length'); headers.delete('Content-Encoding');
   headers.set('Cache-Control', 'private, no-store');
-  return new Response(enLivres(await r.text()), { status: 200, headers });
+  // Affiches Etsy : leurs prix restent en dollars, mais le panier de la boutique reste en livres.
+  const h = await r.text(), etsy = u.pathname.startsWith('/en/printables');
+  return new Response(etsy ? h.replace('<html lang="en"', '<html lang="en" data-cur="GBP"') : enLivres(h), { status: 200, headers });
 }

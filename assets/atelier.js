@@ -193,10 +193,10 @@
     if (!st.lat || !/\p{L}/u.test(st.lat)) { inp.focus(); return; }
     const pdf = st.format === 'PDF', code = 'nv-' + CODE.fond[st.fond] + CODE.pal[st.pal] + CODE.cal[st.cal];
     const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}${st.ded ? (EN ? ' · “' + st.ded + '”' : ' · « ' + st.ded + ' »') : ''}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, ded: st.ded, ns: st.sensOn ? 0 : 1, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
-    try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat && (x.ded || '') === it.ded && (x.ns || 0) === it.ns); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
+    try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat && (x.ar || '') === (it.ar || '') && (x.kind || 'prenom') === 'prenom' && (x.ded || '') === it.ded && (x.ns || 0) === it.ns); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
     location.href = T.cart;
   });
   render();
   Promise.all([fetch('/assets/prenoms.json').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json())]).then(([a, b]) => { prenoms = a; sens = b; }).catch(() => { });
-  const q = new URLSearchParams(location.search).get('prenom'); if (q) { inp.value = q; setTimeout(() => setNom(q), 600); }
+  const q = new URLSearchParams(location.search).get('prenom'); if (q) { inp.value = q; setNom(q); setTimeout(() => setNom(inp.value), 600); }
 })();

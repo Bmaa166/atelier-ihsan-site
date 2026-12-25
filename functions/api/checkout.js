@@ -33,11 +33,12 @@ export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   if (!ORIGINS.includes(origin)) return json({ error: 'origine refusée' }, 403);
   if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) return json({ error: 'requête invalide' }, 415);
-  const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
+  const raw = await request.text(); if (raw.length > 20000) return json({ error: 'trop long' }, 413);
   let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
   const en = body.lang === 'en', gb = en && body.cur === 'gbp', cur = gb ? 'gbp' : en ? 'usd' : 'eur', CADRE = gb ? CADRE_GBP : en ? CADRE_USD : CADRE_EUR, PERSO = gb ? PERSO_GBP : en ? PERSO_USD : PERSO_EUR;
-  const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (items.length > 30) return json({ error: 'panier trop long' }, 400); // même plafond que le panier : jamais d'article retiré en silence
   if (!items.length) return json({ error: 'panier vide' }, 400);
   const p = new URLSearchParams(); let ship = false, bijou = false, i = 0; const L = [];
   for (const it of items) {
@@ -50,7 +51,7 @@ export async function onRequestPost({ request, env }) {
       name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
       const nv = typeof it.style === 'string' && NV.test(it.style); if (!Object.hasOwn(PERSO, String(it.format)) || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
-      const kind = KINDS[it.kind] ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
+      const kind = Object.hasOwn(KINDS, String(it.kind)) ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, kind === 'famille' ? 100 : 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
       const date = kind === 'couple' && typeof it.date === 'string' && /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(it.date.trim()) ? it.date.trim() : '';
       const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
       name = en ? `Personalised ${KINDS[kind][1]} creation “${lat}”${date ? ' · ' + date : ''}` : `Création personnalisée ${KINDS[kind][0]} « ${lat} »${date ? ' · ' + date : ''}`; amount = PERSO[it.format]; desc = `${nv ? nvName(it.style, en) : en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'sample image: your own preview is sent before printing' : 'image d’exemple : votre aperçu est envoyé avant impression'}`;
