@@ -6,6 +6,8 @@
 // 4) prévient l'atelier : e-mail détaillé à contact@atelierihsan.com + SMS (Brevo, crédits déjà achetés), avec la liste de ce
 //    qu'il reste à faire. Part aussi si le mail client échoue ou si le paiement est en attente. Un échec ici ne gêne jamais le client.
 //    Le SMS et Telegram partent d'abord : si l'un échoue, la raison est écrite dans l'e-mail d'alerte.
+// 5) panier laissé (événement checkout.session.expired, à cocher dans Stripe) : UN seul e-mail, seulement si le client a donné son
+//    accord sur la page de paiement, avec le lien Stripe qui rouvre son panier. Jamais plus d'un par personne et par 30 jours.
 // Facultatif : TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID (secrets, message Telegram sans donnée client), ALERTE_TEL (autre numéro pour le SMS, « non » pour le couper), ALERTE_EMAIL (adresse en plus).
 // Secrets à ajouter par BMA dans Cloudflare Pages (chiffrés) : STRIPE_WEBHOOK_SECRET, BREVO_API_KEY.
 // Variables simples (non secrètes) : BREVO_LIST_FR, BREVO_LIST_EN (numéros des listes Brevo).
@@ -126,14 +128,55 @@ async function prevenir(env, s, lignes, etat, suivi) {
   try { if (!(await dejaAlerte(s.id, etat))) await alerte(env, s, lignes, etat, suivi); } catch (e) { console.log('alerte', e.message); }
 }
 
+// ---------- Panier laissé ----------
+function mailPanier(lang, prenom, lien) {
+  const en = lang === 'en';
+  const hi = prenom ? (en ? `Dear ${esc(prenom)},` : `Bonjour ${esc(prenom)},`) : (en ? 'Hello,' : 'Bonjour,');
+  const pages = en ? [`${ORIGIN}/en/delivery-returns/`, `${ORIGIN}/en/contact/`] : [`${ORIGIN}/livraison-et-retours/`, `${ORIGIN}/contact/`];
+  const subject = en ? 'Your Atelier Ihsān basket is still here' : 'Votre panier Atelier Ihsān est toujours là';
+  const texte = en
+    ? ['You started an order and did not finish it. We kept your basket as it was: nothing has been charged.', 'Hesitating over a name, a size or a delivery time? Reply to this email and we will answer before you decide anything. For personalised creations, you always see the final preview before anything is printed.', 'Reopen my basket', `Delivery and returns`, 'This is the only reminder we will send about this basket. The link works for 30 days. To stop receiving emails like this one, reply “stop”.']
+    : ["Vous avez commencé une commande sans la terminer. Nous avons gardé votre panier tel quel : rien n'a été débité.", "Une hésitation sur un prénom, un format ou un délai ? Répondez à cet e-mail, nous vous répondons avant que vous décidiez quoi que ce soit. Pour une création personnalisée, vous voyez toujours l'aperçu final avant l'impression.", 'Rouvrir mon panier', 'Livraison et retours', 'C\'est le seul rappel que nous enverrons pour ce panier. Le lien reste valable 30 jours. Pour ne plus recevoir ce type d\'e-mail, répondez « stop ».'];
+  const html = `<!doctype html><html lang="${en ? 'en' : 'fr'}"><body style="margin:0;background:#F7F2E8"><div style="max-width:560px;margin:0 auto;padding:28px 22px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#1E2A26"><p style="text-align:center;margin:0 0 22px;font-size:13px;color:#0F3D33;letter-spacing:2px">ATELIER IHSĀN · إحسان</p><p>${hi}</p><p>${texte[0]}</p><p style="text-align:center;margin:26px 0"><a href="${esc(lien)}" style="background:#0F3D33;color:#fff;text-decoration:none;padding:13px 26px;border-radius:6px;display:inline-block">${texte[2]}</a></p><p>${texte[1]}</p><p><a href="${pages[0]}" style="color:#0F3D33">${texte[3]}</a> · <a href="${pages[1]}" style="color:#0F3D33">Contact</a></p><p>${en ? 'Atelier Ihsān' : "L'atelier Ihsān"}</p><p style="margin-top:28px;font-size:12px;color:#6B6B6B">${texte[4]}<br>${en ? 'Atelier Ihsān is a brand of BMA Digital Studio LLC.' : 'Atelier Ihsān est une marque de BMA Digital Studio LLC.'}</p></div></body></html>`;
+  return { subject, html };
+}
+
+async function panierLaisse(env, s) {
+  const c = s.customer_details || {}, email = String(c.email || '').trim().toLowerCase();
+  const rec = (s.after_expiration && s.after_expiration.recovery) || {}, lien = String(rec.url || '');
+  // Sans accord explicite du client, aucun e-mail (Stripe ne transmet d'ailleurs pas l'adresse).
+  if (!s.consent || s.consent.promotions !== 'opt_in') return json({ ok: true, ignore: 'pas d\'accord' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^https:\/\/(buy|checkout)\.stripe\.com\//.test(lien)) return json({ ok: true, ignore: 'pas de lien' });
+  if (!env.BREVO_API_KEY) return json({ error: 'e-mail non configuré' }, 503);
+  // Fiche Brevo : personne désinscrite, déjà relancée depuis moins de 30 jours, ou qui vient de commander → rien.
+  const auj = new Date().toISOString().slice(0, 10), jours = (d) => (Date.parse(auj) - Date.parse(String(d).slice(0, 10))) / 86400000;
+  const r = await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET');
+  if (!r.ok && r.status !== 404) return json({ error: 'fiche illisible' }, 502); // dans le doute on n'écrit pas : Stripe réessaie
+  const fiche = r.ok ? await r.json() : null, a = (fiche && fiche.attributes) || {};
+  if (fiche && fiche.emailBlacklisted) return json({ ok: true, ignore: 'désinscrit' });
+  if (a.RELANCE_PANIER && jours(a.RELANCE_PANIER) < 30) return json({ ok: true, ignore: 'déjà relancé' });
+  if (a.DERNIERE_COMMANDE && jours(a.DERNIERE_COMMANDE) <= 2) return json({ ok: true, ignore: 'a commandé' });
+  const lang = s.metadata.langue, prenom = prenomDe(c.name);
+  // Mémoire d'abord, envoi ensuite : si la note échoue (attribut absent de Brevo), rien ne part, donc jamais deux relances.
+  const n = await brevo(env, '/contacts', 'POST', { email, updateEnabled: true, attributes: { RELANCE_PANIER: auj, LANGUE: lang, ...(prenom ? { PRENOM: prenom } : {}) } });
+  const relu = n.ok ? await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET') : null;
+  const note = relu && relu.ok ? ((await relu.json()).attributes || {}).RELANCE_PANIER : '';
+  if (!note) { console.log('panier : attribut RELANCE_PANIER absent de Brevo, relance non envoyée'); return json({ ok: true, ignore: 'attribut Brevo absent' }); }
+  const { subject, html } = mailPanier(lang, prenom, lien);
+  const m = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: SHOP }, replyTo: { email: SHOP, name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['panier', lang] });
+  if (!m.ok) console.log('panier mail', m.status, (await m.text()).slice(0, 200));
+  return json({ ok: true, relance: m.ok });
+}
+
 export async function onRequestPost({ request, env }) {
   const raw = await request.text(); if (raw.length > 200000) return json({ error: 'trop long' }, 413);
   if (!(await verify(raw, request.headers.get('Stripe-Signature'), env.STRIPE_WEBHOOK_SECRET))) return json({ error: 'signature invalide' }, 400);
   let ev; try { ev = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
-  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(ev.type)) return json({ ok: true, ignore: ev.type });
+  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'].includes(ev.type)) return json({ ok: true, ignore: ev.type });
   const s = ev.data && ev.data.object; if (!s || s.mode !== 'payment') return json({ ok: true, ignore: 'non payé' });
   // Le compte Stripe est partagé : on ne traite que les commandes de la boutique.
   if (!(s.metadata && (s.metadata.langue === 'fr' || s.metadata.langue === 'en'))) return json({ ok: true, ignore: 'autre boutique' });
+  if (ev.type === 'checkout.session.expired') return panierLaisse(env, s);
   if (!env.BREVO_API_KEY) return json({ error: 'e-mail non configuré' }, 503);
   if (s.payment_status === 'unpaid') { await prevenir(env, s, [], 'attente'); return json({ ok: true, attente: true }); }
   const lang = s.metadata.langue;
