@@ -142,7 +142,7 @@ function mailPanier(lang, prenom, lien) {
 }
 
 async function panierLaisse(env, s) {
-  const c = s.customer_details || {}, email = String(c.email || s.customer_email || '').trim().toLowerCase();
+  const c = s.customer_details || {}, email = String(c.email || s.customer_email || (s.metadata && s.metadata.relance_email) || '').trim().toLowerCase();
   const rec = (s.after_expiration && s.after_expiration.recovery) || {}, lien = String(rec.url || '');
   // Sans accord explicite du client, aucun e-mail : case cochée dans notre panier, ou case de Stripe (États-Unis seulement).
   const accord = String((s.metadata && s.metadata.relance) || '').startsWith('oui') || (s.consent && s.consent.promotions === 'opt_in');
