@@ -1,0 +1,1 @@
+(() => { const s = new URLSearchParams(location.search).get('s'), a = document.querySelector('[data-lien-suivi]'); if (a && s && /^cs_[A-Za-z0-9_]{10,220}$/.test(s)) { a.href = a.getAttribute('href') + '?s=' + encodeURIComponent(s); a.parentNode.hidden = false; } })();
