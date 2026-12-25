@@ -3,7 +3,7 @@
   const T = EN ? {
     recue: ['Order received', 'Your payment is confirmed and your order is recorded.'],
     apercu: ['Preview', 'We check the Arabic script by hand and email you the final preview within one working day.', 'The preview has been emailed to you. Please check your spam folder too.'],
-    validee: ['Approved by you', 'Nothing is printed until you approve the preview. Just reply to our email.'],
+    validee: ['Approved by you', 'Nothing is printed until you approve the preview. Just reply to our email.', 'You approved the preview. Thank you.'],
     preparation: ['Print file checked', 'We check your print file and send it to the workshop.'],
     impression: ['Printing and framing', 'Your frame is printed and mounted to order in the partner workshop closest to you: 1 to 2 working days.'],
     gravure: ['Engraving', 'We check the name in Arabic, then the jewel is laser-engraved by our partner workshop in France.'],
@@ -16,7 +16,7 @@
   } : {
     recue: ['Commande reçue', 'Votre paiement est confirmé et votre commande est enregistrée.'],
     apercu: ['Aperçu', "Nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées.", "L'aperçu vous a été envoyé par e-mail. Pensez à regarder aussi dans vos spams."],
-    validee: ['Validée par vous', "Rien n'est imprimé sans votre accord. Il suffit de répondre à notre e-mail."],
+    validee: ['Validée par vous', "Rien n'est imprimé sans votre accord. Il suffit de répondre à notre e-mail.", "Vous avez validé l'aperçu. Merci."],
     preparation: ["Fichier d'impression vérifié", "Nous contrôlons votre fichier d'impression et l'envoyons à l'atelier."],
     impression: ['Impression et encadrement', "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous : 1 à 2 jours ouvrés."],
     gravure: ['Gravure', 'Nous relisons le prénom en arabe, puis le bijou est gravé au laser par notre atelier partenaire en France.'],
