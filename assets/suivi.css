@@ -1,0 +1,22 @@
+.sv{max-width:640px;margin:0 auto}
+.sv-num{font-family:var(--serif);font-size:2rem;color:var(--em);margin:1.2rem 0 0;letter-spacing:.04em}
+.sv-date,.sv-maj{color:var(--mut);font-size:.95rem;margin:.1rem 0 1rem}
+.sv-art{margin:0 0 1.6rem;padding-left:1.1rem}
+.sv-etapes{list-style:none;margin:0;padding:0}
+.sv-etapes li{position:relative;display:flex;gap:16px;padding:0 0 26px}
+.sv-etapes li:not(:last-child)::before{content:"";position:absolute;left:10px;top:22px;bottom:0;width:2px;background:var(--line)}
+.sv-etapes li.sv-fait:not(:last-child)::before{background:var(--em)}
+.sv-pt{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--iv);margin-top:2px}
+.sv-fait .sv-pt{background:var(--em);border-color:var(--em);box-shadow:inset 0 0 0 4px var(--em),inset 0 0 0 11px var(--iv)}
+.sv-cours .sv-pt{border-color:var(--gold);box-shadow:0 0 0 5px rgba(168,132,74,.18)}
+.sv-etapes b{display:block;font-family:var(--serif);font-size:1.3rem;font-weight:600;color:var(--ink)}
+.sv-venir b{color:var(--mut);font-weight:500}
+.sv-etat{display:block;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:.1rem 0 .3rem}
+.sv-cours .sv-etat{color:#7A5C24;font-weight:500}
+.sv-fait .sv-etat{color:var(--em)}
+.sv-etapes p{margin:.2rem 0 0;color:#3d3a34}
+.sv-btn{margin-top:12px}
+.sv-note{border-left:3px solid var(--gold);padding:.6rem 1rem;background:#fff}
+.sv-msg{padding:1rem 1.2rem;background:#fff;border:1px solid var(--line);border-radius:4px}
+.sv-form{margin-top:1.4rem;max-width:420px}
+.sv-form .btn{margin-top:.4rem}

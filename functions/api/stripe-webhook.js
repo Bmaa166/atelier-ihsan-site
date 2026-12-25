@@ -11,6 +11,8 @@
 // Variables simples (non secrètes) : BREVO_LIST_FR, BREVO_LIST_EN (numéros des listes Brevo).
 // Aucune donnée de carte ne passe ici : seulement l'e-mail, le prénom, la langue et le nom des articles.
 
+import { creerSuivi } from './suivi.js';
+
 const ORIGIN = 'https://atelierihsan.com';
 const CODE = 'MERCI10'; // code promo Stripe −10 %, valable dans toutes les devises (Stripe, depuis le 24/12/2026)
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -41,8 +43,11 @@ export function prenomDe(nom) {
   return p === p.toUpperCase() ? p.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : p;
 }
 
-function mail(lang, prenom, articles, perso, cadre, bijou, fichier) {
+function mail(lang, prenom, articles, perso, cadre, bijou, fichier, suivi) {
   const en = lang === 'en';
+  // Lien de suivi : seulement si la fiche de suivi a bien été créée.
+  const lienSuivi = suivi ? `${ORIGIN}${en ? '/en/track/' : '/suivi/'}?c=${suivi.jeton}` : '';
+  const blocSuivi = suivi ? `<p style="margin:20px 0;padding:14px 16px;background:#fff;border:1px solid #E3D8C4">${en ? 'Order number' : 'Numéro de commande'} : <b style="letter-spacing:1px">${esc(suivi.num)}</b><br><a href="${lienSuivi}" style="color:#0F3D33;font-weight:bold">${en ? 'Track my order, step by step' : 'Suivre ma commande, étape par étape'}</a></p>` : '';
   const hi = prenom ? (en ? `Dear ${esc(prenom)},` : `Bonjour ${esc(prenom)},`) : (en ? 'Hello,' : 'Bonjour,');
   const list = articles.length ? `<ul style="padding-left:18px;margin:8px 0 16px">${articles.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
   const next = en
@@ -50,8 +55,8 @@ function mail(lang, prenom, articles, perso, cadre, bijou, fichier) {
     : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', perso ? `Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées. ${fichier ? 'Dès votre accord, vous recevez par e-mail le fichier prêt à imprimer.' : "Rien n'est imprimé sans votre accord."}` : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
   const subject = en ? 'Thank you for your order at Atelier Ihsān' : 'Merci pour votre commande chez Atelier Ihsān';
   const body = en
-    ? `<p>${hi}</p><p>Thank you for your order. Atelier Ihsān is a small independent workshop, and every order really matters to us. Here is what you ordered:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}<p>As a thank-you, here is <b>10% off your next order</b> on atelierihsan.com with the code <b style="letter-spacing:1px">${CODE}</b> (enter it on the payment page, under “Add promotion code”).</p><p>A question, a wish for another word or name? Simply reply to this email: I read every message myself.</p><p>With gratitude,<br>The founder of Atelier Ihsān</p>`
-    : `<p>${hi}</p><p>Merci pour votre commande. Atelier Ihsān est un petit atelier indépendant, et chaque commande compte vraiment pour nous. Voici ce que vous avez choisi :</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}<p>Pour vous remercier, voici <b>−10 % sur votre prochaine commande</b> sur atelierihsan.com avec le code <b style="letter-spacing:1px">${CODE}</b> (à saisir sur la page de paiement, dans « Ajouter un code promotionnel »).</p><p>Une question, l'envie d'un autre mot ou d'un autre prénom ? Répondez simplement à cet e-mail : je lis chaque message moi-même.</p><p>Avec gratitude,<br>Le fondateur d'Atelier Ihsān</p>`;
+    ? `<p>${hi}</p><p>Thank you for your order. Atelier Ihsān is a small independent workshop, and every order really matters to us. Here is what you ordered:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}${blocSuivi}<p>As a thank-you, here is <b>10% off your next order</b> on atelierihsan.com with the code <b style="letter-spacing:1px">${CODE}</b> (enter it on the payment page, under “Add promotion code”).</p><p>A question, a wish for another word or name? Simply reply to this email: I read every message myself.</p><p>With gratitude,<br>The founder of Atelier Ihsān</p>`
+    : `<p>${hi}</p><p>Merci pour votre commande. Atelier Ihsān est un petit atelier indépendant, et chaque commande compte vraiment pour nous. Voici ce que vous avez choisi :</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}${blocSuivi}<p>Pour vous remercier, voici <b>−10 % sur votre prochaine commande</b> sur atelierihsan.com avec le code <b style="letter-spacing:1px">${CODE}</b> (à saisir sur la page de paiement, dans « Ajouter un code promotionnel »).</p><p>Une question, l'envie d'un autre mot ou d'un autre prénom ? Répondez simplement à cet e-mail : je lis chaque message moi-même.</p><p>Avec gratitude,<br>Le fondateur d'Atelier Ihsān</p>`;
   const html = `<!doctype html><html lang="${en ? 'en' : 'fr'}"><body style="margin:0;background:#F7F2E8"><div style="max-width:560px;margin:0 auto;padding:28px 22px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#1E2A26"><p style="text-align:center;margin:0 0 6px"><img src="${ORIGIN}/assets/img/logo-paiement.jpg" alt="Atelier Ihsān" width="72" height="72" style="border-radius:50%"></p><p style="text-align:center;margin:0 0 22px;font-size:13px;color:#0F3D33;letter-spacing:2px">ATELIER IHSĀN · إحسان</p>${body}<p style="margin-top:28px;font-size:12px;color:#6B6B6B;text-align:center"><a href="${ORIGIN}${en ? '/en/' : '/'}" style="color:#0F3D33">atelierihsan.com</a> · ${en ? 'Atelier Ihsān is a brand of BMA Digital Studio LLC.' : 'Atelier Ihsān est une marque de BMA Digital Studio LLC.'}</p></div></body></html>`;
   return { subject, html };
 }
@@ -79,7 +84,7 @@ function taches(lignes) {
   return t;
 }
 
-async function alerte(env, s, lignes, etat) {
+async function alerte(env, s, lignes, etat, suivi) {
   const c = s.customer_details || {}, liv = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {}, ad = liv.address || c.address || {};
   const attente = etat === 'attente', total = prix(s.amount_total, s.currency);
   const adresse = [liv.name || c.name, ad.line1, ad.line2, [ad.postal_code, ad.city].filter(Boolean).join(' '), ad.state, ad.country].filter(Boolean);
@@ -93,6 +98,7 @@ async function alerte(env, s, lignes, etat) {
     + `<ul>${art || '<li>Articles non lus, voir Stripe</li>'}</ul><p><b>Client</b><br>${esc(c.name)}<br>${esc(c.email || s.customer_email)}<br>${esc(c.phone)}<br>Langue : ${esc(s.metadata.langue)}</p>`
     + `<p><b>Livraison</b><br>${adresse.map(esc).join('<br>')}</p>`
     + (attente ? '' : `<p><b>À faire</b></p><ol>${taches(lignes).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`)
+    + (suivi ? `<p><b>Suivi client</b> : commande ${esc(suivi.num)}, <a href="${ORIGIN}/suivi/?c=${suivi.jeton}">page que voit le client</a>. Elle n'avance pas toute seule : à chaque étape (aperçu envoyé, validé, en impression, expédié), le dire à Claude pour qu'il la mette à jour.</p>` : '')
     + `<p><a href="${lien}">Ouvrir le paiement dans Stripe</a></p><p style="font-size:12px;color:#6B6B6B">Répondre à ce mail écrit directement au client. Référence : ${esc(s.id)}</p></div>`;
   const texte = `${attente ? 'commande EN ATTENTE de paiement' : 'COMMANDE PAYEE'} ${total.replace('€', 'EUR').replace('£', 'GBP')}. ${lignes.length ? lignes.length + ' article(s). ' : ''}Detail et marche a suivre dans le mail.`;
   const envois = [], tel = String(env.ALERTE_TEL || TEL).replace(/\D/g, '');
@@ -116,8 +122,8 @@ async function dejaAlerte(id, etat) {
   } catch (e) {}
   return false;
 }
-async function prevenir(env, s, lignes, etat) {
-  try { if (!(await dejaAlerte(s.id, etat))) await alerte(env, s, lignes, etat); } catch (e) { console.log('alerte', e.message); }
+async function prevenir(env, s, lignes, etat, suivi) {
+  try { if (!(await dejaAlerte(s.id, etat))) await alerte(env, s, lignes, etat, suivi); } catch (e) { console.log('alerte', e.message); }
 }
 
 export async function onRequestPost({ request, env }) {
@@ -151,16 +157,19 @@ export async function onRequestPost({ request, env }) {
   // Anti-doublon : Stripe peut renvoyer le même événement ; on garde l'identifiant de la dernière session dans Brevo.
   try { const c = await brevo(env, `/contacts/${encodeURIComponent(email)}`, 'GET'); if (c.ok) { const d = await c.json(); if (d.attributes && d.attributes.DERNIERE_SESSION === s.id) return json({ ok: true, deja: true }); } } catch (e) {}
 
+  // Fiche de suivi pour le client (sans nom ni adresse). Si elle échoue, la commande continue sans lien de suivi.
+  let suivi = null; try { suivi = await creerSuivi(env, s, lignes, email); } catch (e) { console.log('suivi', e.message); }
+
   const list = parseInt(lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
-  const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou, fichier && !persoCadre);
+  const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou, fichier && !persoCadre, suivi);
   const rm = await brevo(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: 'contact@atelierihsan.com' }, replyTo: { email: 'contact@atelierihsan.com', name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['merci', lang] });
-  if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); await prevenir(env, s, lignes, 'mail-echoue'); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
+  if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); await prevenir(env, s, lignes, 'mail-echoue', suivi); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard
 
   // Après l'envoi seulement : fiche client (déclenche le scénario de relances Brevo) + identifiant anti-doublon.
   const contact = { email, updateEnabled: true, attributes: { PRENOM: prenom, LANGUE: lang, DERNIERE_COMMANDE: new Date().toISOString().slice(0, 10), DERNIERE_SESSION: s.id, ARTICLES: articles.join(' | ').slice(0, 250), PERSO: perso, CLIENT: true } };
   if (list) contact.listIds = [list];
   const rc = await brevo(env, '/contacts', 'POST', contact); if (!rc.ok) console.log('brevo contact', rc.status, await rc.text());
-  await prevenir(env, s, lignes, 'payee');
+  await prevenir(env, s, lignes, 'payee', suivi);
   return json({ ok: true });
 }
 
