@@ -41,10 +41,11 @@ export async function creerSuivi(env, s, lignes, email) {
   if (!(await env.SUIVI.get('c:' + jeton))) {
     const genre = genreDe(lignes), now = new Date().toISOString();
     const fiche = { v: 1, num, cree: now, maj: now, langue: s.metadata && s.metadata.langue === 'en' ? 'en' : 'fr', genre, parcours: PARCOURS[genre], etape: 0, dates: { recue: now },
-      articles: lignes.slice(0, 20).map((l) => String(l.nom || '').slice(0, 160)), suivi: { url: '', transporteur: '' }, note: '' };
+      articles: lignes.slice(0, 31).map((l) => String(l.nom || '').slice(0, 160)), suivi: { url: '', transporteur: '' }, note: '' };
     await env.SUIVI.put('c:' + jeton, JSON.stringify(fiche), { expirationTtl: TTL });
-    if (email) await env.SUIVI.put(await cleNum(num, email), jeton, { expirationTtl: TTL });
   }
+  // Clé de recherche par numéro : écrite même si la fiche existe déjà (elle a pu échouer la première fois).
+  if (email) { const k = await cleNum(num, email); if (!(await env.SUIVI.get(k))) await env.SUIVI.put(k, jeton, { expirationTtl: TTL }); }
   return { jeton, num };
 }
 
