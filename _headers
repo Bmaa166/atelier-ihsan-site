@@ -30,3 +30,12 @@
 
 /animaux/*
   X-Robots-Tag: noindex, follow
+
+/suivi/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+/en/track/*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
