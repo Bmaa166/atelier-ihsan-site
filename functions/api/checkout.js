@@ -4,6 +4,8 @@
 // Prix en centimes. Version anglaise : dollars US ; version française : euros (prix ronds, pas une conversion).
 const CADRE_USD = { A4: 5400, A3: 6900, A2: 10900 }, PERSO_USD = { PDF: 1290, A4: 6400, A3: 7900, A2: 11900 };
 const CADRE_EUR = { A4: 5200, A3: 6900, A2: 10500 }, PERSO_EUR = { PDF: 1290, A4: 5900, A3: 7900, A2: 11500 };
+// Royaume-Uni : prix ronds en livres, mêmes montants que functions/en/_middleware.js.
+const CADRE_GBP = { A4: 4500, A3: 5900, A2: 8900 }, PERSO_GBP = { PDF: 1090, A4: 4900, A3: 6500, A2: 9500 };
 // Bijoux gravés (atelier partenaire Gingerlily, France) : vendus en euros, livrés en France et en Belgique.
 const BIJOU = { col: 5900, bra: 6500 }, BIJOU_NOM = { col: ['Collier', 'Necklace'], bra: ['Bracelet', 'Bracelet'] }, BIJOU_FIN = { or: ['doré', 'gold'], ar: ['argenté', 'silver'] };
 const FIN_DISPO = ['or']; // l'argenté s'ajoute ici quand la médaille acier de l'atelier est en stock
@@ -19,8 +21,10 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const clean = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’-]/gu, '').trim().slice(0, n);
 const cleanTxt = (v, n) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M} '’&,.!?-]/gu, '').replace(/\s{2,}/g, ' ').trim().slice(0, n);
 // Atelier guidé : style « nv-XYZ » = décor, harmonie, calligraphie (une lettre chacun).
-const NV = /^nv-([a-f])([a-f])([a-c])$/, NV_F = { a: ['Enluminure', 'Illumination', 'enluminure'], b: ['Arche ornée', 'Ornate arch', 'arche'], c: ['Zellige effet relief', 'Zellige relief', 'zellige'], d: ['Médaillon', 'Medallion', 'medaillon'], e: ['Moucharabieh', 'Mashrabiya', 'moucharabieh'], f: ['Papier marbré', 'Marbled paper', 'marbre'] };
-const NV_P = { a: ['ivoire & encre', 'ivory & ink'], b: ['vert nuit & or', 'night green & gold'], c: ['sable & terracotta', 'sand & terracotta'], d: ['bleu Majorelle & or', 'Majorelle blue & gold'], e: ['noir & or', 'black & gold'], f: ['rose poudré & bordeaux', 'powder pink & burgundy'] }, NV_C = { a: 'naskh', b: ['koufique', 'kufic'], c: 'ruqaa' };
+const NV = /^nv-([a-f])([a-l])([a-f])$/, NV_F = { a: ['Enluminure', 'Illumination', 'enluminure'], b: ['Arche ornée', 'Ornate arch', 'arche'], c: ['Zellige effet relief', 'Zellige relief', 'zellige'], d: ['Médaillon', 'Medallion', 'medaillon'], e: ['Moucharabieh', 'Mashrabiya', 'moucharabieh'], f: ['Papier marbré', 'Marbled paper', 'marbre'] };
+const NV_P = { a: ['ivoire & encre', 'ivory & ink'], b: ['vert nuit & or', 'night green & gold'], c: ['sable & terracotta', 'sand & terracotta'], d: ['bleu Majorelle & or', 'Majorelle blue & gold'], e: ['noir & or', 'black & gold'], f: ['rose poudré & bordeaux', 'powder pink & burgundy'], g: ['bordeaux & or', 'burgundy & gold'], h: ['bleu minuit & argent', 'midnight blue & silver'], i: ['terracotta & crème', 'terracotta & cream'], j: ['sauge & ivoire', 'sage & ivory'], k: ['bleu ciel & marine', 'sky blue & navy'], l: ['lilas & prune', 'lilac & plum'] }, NV_C = { a: 'naskh', b: ['koufique', 'kufic'], c: 'ruqaa', d: 'nastaliq', e: ['plume large', 'broad pen'], f: ['rond', 'round'] };
+// Dédicace facultative de l'atelier guidé : lettres, chiffres et ponctuation simple, 40 caractères au plus.
+const cleanDed = (v) => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M}\p{N} '’&,.!?/:-]/gu, '').replace(/\s{2,}/g, ' ').trim().slice(0, 40);
 const nvName = (st, en) => { const m = NV.exec(st), c = NV_C[m[3]]; return `${NV_F[m[1]][en ? 1 : 0]} · ${NV_P[m[2]][en ? 1 : 0]} · ${Array.isArray(c) ? c[en ? 1 : 0] : c}`; };
 const KINDS = { prenom: ['prénom', 'name'], couple: ['couple', 'couple'], famille: ['famille', 'family'], phrase: ['phrase', 'phrase'] };
 
@@ -29,11 +33,12 @@ export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('Origin') || '';
   if (!ORIGINS.includes(origin)) return json({ error: 'origine refusée' }, 403);
   if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) return json({ error: 'requête invalide' }, 415);
-  const raw = await request.text(); if (raw.length > 8000) return json({ error: 'trop long' }, 413);
+  const raw = await request.text(); if (raw.length > 20000) return json({ error: 'trop long' }, 413);
   let body; try { body = JSON.parse(raw); } catch (e) { return json({ error: 'requête invalide' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'requête invalide' }, 400);
-  const en = body.lang === 'en', cur = en ? 'usd' : 'eur', CADRE = en ? CADRE_USD : CADRE_EUR, PERSO = en ? PERSO_USD : PERSO_EUR;
-  const items = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+  const en = body.lang === 'en', gb = en && body.cur === 'gbp', cur = gb ? 'gbp' : en ? 'usd' : 'eur', CADRE = gb ? CADRE_GBP : en ? CADRE_USD : CADRE_EUR, PERSO = gb ? PERSO_GBP : en ? PERSO_USD : PERSO_EUR;
+  const items = Array.isArray(body.items) ? body.items : [];
+  if (items.length > 30) return json({ error: 'panier trop long' }, 400); // même plafond que le panier : jamais d'article retiré en silence
   if (!items.length) return json({ error: 'panier vide' }, 400);
   const p = new URLSearchParams(); let ship = false, bijou = false, i = 0; const L = [];
   for (const it of items) {
@@ -42,15 +47,15 @@ export async function onRequestPost({ request, env }) {
     const sku = String(it.sku || '');
     if (sku.startsWith('cadre-')) {
       const mot = sku.slice(6);
-      if (!MOTS.includes(mot) || !CADRE[it.format] || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
+      if (!MOTS.includes(mot) || !Object.hasOwn(CADRE, String(it.format)) || !STYLES.includes(it.style) || !CADRES.includes(it.cadre)) return json({ error: 'article inconnu' }, 400);
       name = en ? `${NOMS[mot]} frame` : `Cadre ${NOMS[mot]}`; amount = CADRE[it.format]; desc = en ? `${COLL_EN[it.style]} · ${it.format} · ${FIN_EN[it.cadre]} frame` : `${COLL[it.style]} · ${it.format} · cadre ${FIN[it.cadre]}`; meta = { type: 'cadre', mot, collection: it.style, format: it.format, cadre: it.cadre }; img = `a-${it.style}-${mot}-pay${en ? '-en' : ''}.jpg`; ship = true;
     } else if (sku === 'perso') {
-      const nv = typeof it.style === 'string' && NV.test(it.style); if (!PERSO[it.format] || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
-      const kind = KINDS[it.kind] ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
+      const nv = typeof it.style === 'string' && NV.test(it.style); if (!Object.hasOwn(PERSO, String(it.format)) || !(nv || PSTYLES.includes(it.style))) return json({ error: 'article inconnu' }, 400);
+      const kind = Object.hasOwn(KINDS, String(it.kind)) ? it.kind : 'prenom'; const lat = kind === 'prenom' ? clean(it.lat, 24) : cleanTxt(it.lat, kind === 'famille' ? 100 : 60), ar = clean(it.ar, 60); if (!lat || !/\p{L}/u.test(lat)) return json({ error: 'prénom manquant' }, 400);
       const date = kind === 'couple' && typeof it.date === 'string' && /^\d{1,2}[./-]\d{1,2}[./-]\d{2,4}$/.test(it.date.trim()) ? it.date.trim() : '';
       const fr = it.format === 'PDF' ? (en ? 'file sent by email' : 'fichier envoyé par e-mail') : (CADRES.includes(it.cadre) ? (en ? `${FIN_EN[it.cadre]} frame` : `cadre ${FIN[it.cadre]}`) : null); if (!fr) return json({ error: 'article inconnu' }, 400);
-      name = en ? `Personalised ${KINDS[kind][1]} creation “${lat}”${date ? ' · ' + date : ''}` : `Création personnalisée ${KINDS[kind][0]} « ${lat} »${date ? ' · ' + date : ''}`; amount = PERSO[it.format]; desc = `${nv ? nvName(it.style, en) : en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'preview sent before printing' : 'aperçu envoyé avant impression'}`;
-      meta = { type: 'perso', modele: kind, date, prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; img = nv ? `n-${NV_F[NV.exec(it.style)[1]][2]}-pay.jpg` : `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
+      name = en ? `Personalised ${KINDS[kind][1]} creation “${lat}”${date ? ' · ' + date : ''}` : `Création personnalisée ${KINDS[kind][0]} « ${lat} »${date ? ' · ' + date : ''}`; amount = PERSO[it.format]; desc = `${nv ? nvName(it.style, en) : en ? COLL_EN[it.style] : COLL[it.style]} · ${it.format === 'PDF' ? '' : it.format + ' · '}${fr} · ${en ? 'sample image: your own preview is sent before printing' : 'image d’exemple : votre aperçu est envoyé avant impression'}`;
+      meta = { type: 'perso', modele: kind, date, prenom_latin: lat, prenom_arabe: ar || 'à calligraphier', collection: it.style, format: it.format, cadre: it.format === 'PDF' ? '' : it.cadre }; if (nv) { const ded = cleanDed(it.ded); if (ded) { meta.dedicace = ded; desc += en ? ` · “${ded}”` : ` · « ${ded} »`; } if (it.ns) meta.sens = 'non affiché'; } img = nv ? `n-${NV_F[NV.exec(it.style)[1]][2]}-pay.jpg` : `a-${it.style}-prenom-pay.jpg`; if (it.format !== 'PDF') ship = true;
     } else if (sku === 'bijou-col' || sku === 'bijou-bra') {
       const t = sku.slice(6), fin = it.style, lat = clean(it.lat, 24), ar = typeof it.ar === 'string' ? it.ar.replace(/\s{2,}/g, ' ').trim() : '';
       if (en || !FIN_DISPO.includes(fin) || !lat || !/\p{L}/u.test(lat) || !ARABE.test(ar)) return json({ error: 'article inconnu' }, 400);
@@ -75,7 +80,7 @@ export async function onRequestPost({ request, env }) {
   }
   p.set('mode', 'payment'); p.set('excluded_payment_method_types[0]', 'klarna'); // choix de BMA (12/12) : pas de paiement fractionné Klarna
    p.set('locale', en ? 'en-GB' : 'fr'); p.set('metadata[langue]', en ? 'en' : 'fr'); p.set('customer_creation', 'always'); if (!duo) p.set('allow_promotion_codes', 'true');
-  p.set('success_url', `${origin}${en ? '/en/thank-you/' : '/merci/'}`); p.set('cancel_url', `${origin}${en ? '/en/basket/' : '/panier/'}`);
+  p.set('success_url', `${origin}${en ? '/en/thank-you/' : '/merci/'}?s={CHECKOUT_SESSION_ID}`); p.set('cancel_url', `${origin}${en ? '/en/basket/' : '/panier/'}`);
   p.set('custom_text[submit][message]', en ? `By paying, you agree to our terms of sale: ${origin}/en/terms/. Personalised creation: preview emailed before anything is printed.` : `En payant, vous acceptez nos conditions de vente : ${origin}/conditions-de-vente/. Création personnalisée : aperçu envoyé par e-mail avant toute impression.`);
   p.set('payment_intent_data[description]', 'Commande Atelier Ihsān');
   p.set('payment_intent_data[statement_descriptor_suffix]', 'IHSAN');
@@ -86,7 +91,16 @@ export async function onRequestPost({ request, env }) {
   if (ship) { (bijou ? PAYS_BIJOU : PAYS).forEach((c, n) => p.set(`shipping_address_collection[allowed_countries][${n}]`, c)); p.set('phone_number_collection[enabled]', 'true');
     p.set('shipping_options[0][shipping_rate_data][type]', 'fixed_amount'); p.set('shipping_options[0][shipping_rate_data][display_name]', en ? 'Free delivery' : 'Livraison offerte');
     p.set('shipping_options[0][shipping_rate_data][fixed_amount][amount]', 0); p.set('shipping_options[0][shipping_rate_data][fixed_amount][currency]', cur); }
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
+  // Panier laissé : l'accord vient de la case (jamais cochée d'avance) de notre panier ; Stripe donne un lien qui rouvre le même panier (voir stripe-webhook.js).
+  // Ne pas remettre la case de Stripe (consent_collection) : réservée aux États-Unis, et refusée (400) sur ce compte à chaque commande.
+  // Pas de customer_email : Stripe masque alors l'adresse, et une faute de frappe ferait perdre les e-mails de la commande.
+  const rappel = typeof body.relance === 'string' && body.relance.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.relance.trim()) ? body.relance.trim().toLowerCase() : '';
+  const RELANCE = rappel ? { 'metadata[relance_email]': rappel, 'metadata[relance]': `oui ${new Date().toISOString().slice(0, 10)}`, 'after_expiration[recovery][enabled]': 'true', 'after_expiration[recovery][allow_promotion_codes]': duo ? 'false' : 'true' } : {};
+  for (const [k, v] of Object.entries(RELANCE)) p.set(k, v);
+  const creer = () => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Stripe-Version': '2025-09-30.clover' }, body: p });
+  let r = await creer();
+  // La relance est un plus : si Stripe refuse une de ces options, le paiement repart sans elle au lieu d'être bloqué.
+  if (r.status === 400 && rappel) { console.log('stripe sans relance', (await r.clone().text()).slice(0, 300)); for (const k of Object.keys(RELANCE)) p.delete(k); r = await creer(); }
   if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch (x) {} console.log('stripe', r.status, e.type, e.code, e.param, e.message); return json({ error: 'paiement indisponible' }, 502); }
   const s = await r.json(); if (typeof s.url !== 'string' || !s.url.startsWith('https://checkout.stripe.com/')) return json({ error: 'paiement indisponible' }, 502);
   return json({ url: s.url });

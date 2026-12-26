@@ -1,4 +1,5 @@
 @font-face{font-family:KufiFull;src:url(/assets/fonts/reemkufi.ttf) format("truetype");font-weight:400 700;font-display:swap}
+@font-face{font-family:NastaliqFull;src:url(/assets/fonts/nastaliq.woff2) format("woff2");font-display:swap}@font-face{font-family:RakkasFull;src:url(/assets/fonts/rakkas.woff2) format("woff2");font-display:swap}@font-face{font-family:MarheyFull;src:url(/assets/fonts/marhey.woff2) format("woff2");font-weight:300 700;font-display:swap}
 .at{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:start;padding-top:28px}
 .at-vue{position:sticky;top:96px}
 .at-mur{background:linear-gradient(180deg,#f3eee4 0,#eae2d3 100%);border-radius:6px;padding:7% 16%;display:grid;place-items:center}
@@ -18,7 +19,7 @@
 .at-opt em{font:600 .6rem/1.5 var(--sans);font-style:normal;letter-spacing:.06em;text-transform:uppercase;background:#B08A4A;color:#fff;border-radius:99px;padding:.05em .6em}
 .at-mini{width:100%;height:auto;display:block;box-shadow:0 2px 8px #00000024}
 .at-cal{font-size:44px;line-height:1.7;color:var(--em);height:76px;display:grid;place-items:center}
-.at-cal-naskh{font-family:AmiriFull,serif}.at-cal-koufi{font-family:KufiFull,sans-serif;font-weight:600;font-size:38px}.at-cal-ruqaa{font-family:RuqaaFull,serif}
+.at-cal-naskh{font-family:AmiriFull,serif}.at-cal-koufi{font-family:KufiFull,sans-serif;font-weight:600;font-size:38px}.at-cal-ruqaa{font-family:RuqaaFull,serif}.at-cal-nastaliq{font-family:NastaliqFull,serif;font-size:32px;line-height:2}.at-cal-rakkas{font-family:RakkasFull,serif;font-size:40px}.at-cal-marhey{font-family:MarheyFull,sans-serif;font-weight:500;font-size:36px}
 .at-conseil{font-size:14.5px;color:var(--mut);font-style:italic;margin:12px 0 0;min-height:1.6em}
 .at-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .at-chip{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:#fbf8f2;color:var(--em);cursor:pointer}
@@ -37,3 +38,7 @@
 .at-strip .c-t{font-size:18px;margin-top:10px}
 @media (max-width:900px){.grid.at-strip{grid-template-columns:repeat(3,1fr)}}
 .at-strip{margin-bottom:48px}
+.at-grid[data-choix=pal]{grid-template-columns:repeat(4,1fr)}.at-grid[data-choix=pal] .at-opt b{font-size:14px}
+.at-check{display:flex;gap:9px;align-items:center;font-size:14.5px;margin-top:12px;cursor:pointer}.at-check input{width:18px;height:18px;accent-color:var(--em)}
+.at-pan .fld+.fld,.at-chips+.at-sub+.fld{margin-top:14px}
+@media (max-width:600px){.at-grid[data-choix=pal]{grid-template-columns:repeat(3,1fr)}}
