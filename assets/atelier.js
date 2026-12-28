@@ -128,7 +128,7 @@
     svg.appendChild(E('rect', { width: W, height: H, fill: p.bg }));
     const d = decor(id, o.fond, p); svg.appendChild(d.g);
     svg.appendChild(E('rect', { width: W, height: H, fill: `url(#${id}vig)`, 'pointer-events': 'none' }));
-    const ink = METAL[p.ink] ? `url(#${id}${p.ink})` : p.ink, ar = o.ar && o.ar.trim();
+    const ink = METAL[p.ink] ? `url(#${id}${p.ink})` : p.ink, ar = o.ec !== 'la' && o.ar && o.ar.trim();
     const t = E('text', { x: 500, y: 700, 'text-anchor': 'middle', 'font-size': 300, fill: ink, 'font-family': ar ? c.font : 'Cormorant', direction: ar ? 'rtl' : 'ltr' });
     if (!ar) { t.setAttribute('font-style', 'italic'); t.setAttribute('font-weight', 500); }
     if (ar && o.cal === 'koufi') t.setAttribute('font-weight', 600);
@@ -138,13 +138,13 @@
     if (!o.mini) {
       const name = (o.lat || '').toUpperCase(), sens = o.sensOn === false ? '' : (o.sens || ''), ded = (o.ded || '').trim(), both = sens && ded, cap = d.cap - (both ? 22 : 0);
       let y = cap + (both ? 50 : 52);
-      if (ar && name) svg.appendChild(E('text', { x: 500, y: cap, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 36, 'font-weight': 500, 'letter-spacing': 16, fill: p.cap })).textContent = name;
+      if (ar && name && o.ec !== 'ar') svg.appendChild(E('text', { x: 500, y: cap, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 36, 'font-weight': 500, 'letter-spacing': 16, fill: p.cap })).textContent = name;
       if (sens) { svg.appendChild(E('text', { x: 500, y, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-style': 'italic', 'font-size': 29, fill: p.sub })).textContent = '« ' + sens + ' »'; y += 44; }
       if (ded) svg.appendChild(E('text', { x: 500, y, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-weight': 500, 'font-size': ded.length > 34 ? (24 * 34 / ded.length).toFixed(1) : 24, 'letter-spacing': 2, fill: p.cap, opacity: 0.92 })).textContent = ded;
       svg.appendChild(E('text', { x: 500, y: d.men, 'text-anchor': 'middle', 'font-family': 'Cormorant', 'font-size': 14, 'letter-spacing': 6, fill: p.sub, opacity: 0.85 })).textContent = o.num ? (EN ? `ARTWORK NO. ${o.num} · ATELIER IHSĀN` : `ŒUVRE N° ${o.num} · ATELIER IHSĀN`) : EN ? 'NUMBERED ARTWORK · ATELIER IHSĀN' : 'ŒUVRE NUMÉROTÉE · ATELIER IHSĀN';
     }
     svg.appendChild(E('rect', { width: W, height: H, filter: `url(#${id}grain)`, 'pointer-events': 'none' }));
-    const fit = () => { try { const b = t.getBBox(); if (!b.width) return; const z = d.zone, s = Math.min(z.w / b.width, z.h / b.height, 1.4); t.setAttribute('transform', `translate(${(z.cx - (b.x + b.width / 2) * s).toFixed(1)} ${(z.cy - (b.y + b.height / 2) * s).toFixed(1)}) scale(${s.toFixed(3)})`); } catch (e) { } };
+    const fit = () => { try { const b = t.getBBox(); if (!b.width) return; const z = d.zone, s = Math.min(z.w * (ar ? 1 : 0.82) / b.width, z.h / b.height, 1.4); t.setAttribute('transform', `translate(${(z.cx - (b.x + b.width / 2) * s).toFixed(1)} ${(z.cy - (b.y + b.height / 2) * s).toFixed(1)}) scale(${s.toFixed(3)})`); } catch (e) { } };
     fit(); return fit;
   }
   window.IhsanAtelier = { draw, PAL, CAL, FOND, CODE };
@@ -155,10 +155,10 @@
   const MOTS = { hubb: ['حب', 'Hubb', "l'amour", 'love'], salam: ['سلام', 'Salam', 'la paix', 'peace'], sabr: ['صبر', 'Sabr', 'la patience', 'patience'], amal: ['أمل', 'Amal', "l'espoir", 'hope'], nour: ['نور', 'Nour', 'la lumière', 'light'], baraka: ['بركة', 'Baraka', 'la bénédiction', 'blessing'], shukr: ['شكر', 'Shukr', 'la gratitude', 'gratitude'] };
   const GB = document.documentElement.dataset.cur === 'GBP';
   const PRIX = GB ? { PDF: 10.9, A4: 49, A3: 65, A2: 95 } : EN ? { PDF: 12.9, A4: 64, A3: 79, A2: 119 } : { PDF: 12.9, A4: 59, A3: 79, A2: 115 }, FIN = EN ? { blanc: 'white', bois: 'natural wood', noir: 'black' } : { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
-  const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. Final preview emailed to you: you can still change anything, free of charge.', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Aperçu final envoyé par e-mail : vous pouvez encore tout changer, sans frais.', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
+  const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. What you see here is what we print.', noteProp: 'Arabic suggested from the pronunciation: please check it. You can correct it in step 1; we proofread it before printing.', noteLa: 'Latin letters only: what you see here is what we print.', la: 'Latin letters only', arS: 'Arabic only', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Nous imprimons ce que vous voyez ici.', noteProp: "Écriture arabe proposée d'après la prononciation : vérifiez-la. Vous pouvez la corriger à l'étape 1 ; nous la relisons avant d'imprimer.", noteLa: 'En lettres latines seulement : nous imprimons ce que vous voyez ici.', la: 'lettres latines seules', arS: 'arabe seul', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
   const fmtPrix = v => EN ? (GB ? '£' : '$') + (v % 1 ? v.toFixed(2) : v) : String(v % 1 ? v.toFixed(2) : v).replace('.', ',') + ' €';
   const PRESETS = { intemporel: ['naskh', 'enluminure', 'ivoire'], precieux: ['koufi', 'medaillon', 'nuit'], chaleureux: ['ruqaa', 'arche', 'sable'], prestige: ['nastaliq', 'enluminure', 'bordeaux'], douceur: ['marhey', 'arche', 'ciel'], nocturne: ['rakkas', 'medaillon', 'minuit'] };
-  const st = { lat: 'Yasmine', ar: 'ياسمين', sens: EN ? 'the jasmine flower' : 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois', ded: '', sensOn: true };
+  const st = { lat: 'Yasmine', ar: 'ياسمين', sens: EN ? 'the jasmine flower' : 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois', ded: '', sensOn: true, ec: '', src: '' };
   let prenoms = {}, sens = {}, fits = [];
   const main = $('[data-apercu]'), frame = $('[data-frame]');
 
@@ -175,28 +175,31 @@
     const pdf = st.format === 'PDF'; $('[data-cadres]').hidden = pdf; frame.className = 'at-frame ' + (pdf ? 'f-none' : 'f-' + st.cadre);
     $('[data-recap]').textContent = `${CAL[st.cal].nom} · ${FOND[st.fond].nom} · ${PAL[st.pal].nom}`;
     $('[data-prix]').textContent = fmtPrix(PRIX[st.format]);
-    $('[data-note]').textContent = st.ar ? T.noteOk : T.noteNew;
+    $('[data-note]').textContent = st.ec === 'la' ? T.noteLa : st.ar && st.src === 'p' ? T.noteProp : st.ar ? T.noteOk : T.noteNew; if (window.ihsanOkVu) window.ihsanOkVu(st.ec === 'la' ? !!st.lat : !!st.ar);
     $$('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(PRESETS[b.dataset.preset].join() === [st.cal, st.fond, st.pal].join())));
     document.fonts && document.fonts.load(`100px ${CAL[st.cal].font}`, st.ar || 'ا').then(() => fits.forEach(f => f()));
   }
   const key = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
-  const inp = $('[data-nom]'), dedIn = $('[data-ded]'), sensIn = $('[data-sens]');
+  const inp = $('[data-nom]'), dedIn = $('[data-ded]'), sensIn = $('[data-sens]'), arIn = $('[data-arabe]');
   let dedT = 0;
   if (dedIn) dedIn.addEventListener('input', () => { const v = dedIn.value.replace(/[^\p{L}\p{M}\p{N} '’&,.!?/:-]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 40); if (v !== dedIn.value) dedIn.value = v; st.ded = v.trim(); clearTimeout(dedT); dedT = setTimeout(render, 180); });
   if (sensIn) sensIn.addEventListener('change', () => { st.sensOn = sensIn.checked; render(); });
-  const setNom = v => { const lat = v.replace(/[^\p{L}\p{M} '’-]/gu, '').slice(0, 24); if (lat !== v) inp.value = lat; st.lat = lat.trim(); st.ar = prenoms[key(lat)] || ''; const s = sens[st.ar]; st.sens = s ? s[EN ? 1 : 0] : ''; $$('[data-mot]').forEach(b => b.setAttribute('aria-pressed', 'false')); render(); };
+  const setNom = v => { const lat = v.replace(/[^\p{L}\p{M} '’-]/gu, '').slice(0, 24); if (lat !== v) inp.value = lat; st.lat = lat.trim(); const r = window.ihsanArabe ? window.ihsanArabe(st.lat, prenoms) : { ar: prenoms[key(lat)] || '', sur: true }; st.ar = r.ar; st.src = r.ar && !r.sur ? 'p' : ''; if (arIn) arIn.value = st.ar; const s = sens[st.ar]; st.sens = s ? s[EN ? 1 : 0] : ''; $$('[data-mot]').forEach(b => b.setAttribute('aria-pressed', 'false')); render(); };
   inp.addEventListener('input', () => setNom(inp.value));
-  const mots = $('[data-mots]'); Object.keys(MOTS).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-chip'; b.dataset.mot = k; b.textContent = MOTS[k][1]; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => { st.ar = MOTS[k][0]; st.lat = MOTS[k][1]; st.sens = MOTS[k][EN ? 3 : 2]; inp.value = ''; $$('[data-mot]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); }); mots.appendChild(b); });
+  if (arIn) arIn.addEventListener('input', () => { const v = arIn.value.replace(/[^\u0621-\u0652\u0670\u0671\u067E\u0686\u0698\u06A4\u06A9\u06AF\u06CC ]/g, '').slice(0, 30); if (v !== arIn.value) arIn.value = v; st.ar = v.trim(); st.src = 's'; const s = sens[st.ar]; st.sens = s ? s[EN ? 1 : 0] : ''; render(); });
+  const mots = $('[data-mots]'); Object.keys(MOTS).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.className = 'at-chip'; b.dataset.mot = k; b.textContent = MOTS[k][1]; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', () => { st.ar = MOTS[k][0]; st.src = ''; if (arIn) arIn.value = st.ar; st.lat = MOTS[k][1]; st.sens = MOTS[k][EN ? 3 : 2]; inp.value = ''; $$('[data-mot]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); }); mots.appendChild(b); });
   $$('[data-preset]').forEach(b => b.addEventListener('click', () => { [st.cal, st.fond, st.pal] = PRESETS[b.dataset.preset]; render(); }));
   $$('[name=format],[name=cadre]').forEach(r => r.addEventListener('change', () => { st[r.name] = r.value; render(); }));
+  $$('[name=ecrit]').forEach(r => r.addEventListener('change', () => { st.ec = r.value; render(); }));
   $('[data-ajouter]').addEventListener('click', () => {
     if (!st.lat || !/\p{L}/u.test(st.lat)) { inp.focus(); return; }
+    const ok = window.ihsanOk ? window.ihsanOk() : 0; if (ok === null) return;
     const pdf = st.format === 'PDF', code = 'nv-' + CODE.fond[st.fond] + CODE.pal[st.pal] + CODE.cal[st.cal];
-    const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}${st.ded ? (EN ? ' · “' + st.ded + '”' : ' · « ' + st.ded + ' »') : ''}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, ded: st.ded, ns: st.sensOn ? 0 : 1, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
-    try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat && (x.ar || '') === (it.ar || '') && (x.kind || 'prenom') === 'prenom' && (x.ded || '') === it.ded && (x.ns || 0) === it.ns); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
+    const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}${st.ded ? (EN ? ' · “' + st.ded + '”' : ' · « ' + st.ded + ' »') : ''}${st.ec ? ' · ' + (st.ec === 'la' ? T.la : T.arS) : ''}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, ded: st.ded, ns: st.sensOn ? 0 : 1, ok, ec: st.ec, as: st.ec === 'la' ? '' : st.src, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
+    try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat && (x.ar || '') === (it.ar || '') && (x.kind || 'prenom') === 'prenom' && (x.ded || '') === it.ded && (x.ns || 0) === it.ns && (x.ok || 0) === it.ok && (x.ec || '') === it.ec); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
     location.href = T.cart;
   });
   render();
-  Promise.all([fetch('/assets/prenoms.json').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json())]).then(([a, b]) => { prenoms = a; sens = b; }).catch(() => { });
+  Promise.all([fetch('/assets/prenoms.json?v=2').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json())]).then(([a, b]) => { prenoms = a; sens = b; }).catch(() => { });
   const q = new URLSearchParams(location.search).get('prenom'); if (q) { inp.value = q; setNom(q); setTimeout(() => setNom(inp.value), 600); }
 })();
