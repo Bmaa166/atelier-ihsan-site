@@ -8,7 +8,7 @@
   const D = { jardin: [610, 330, 230, 'RuqaaFull', '#1F4A3C', 878, '#1F4A3C', ''], zellige: [640, 318, 236, 'AmiriFull', '#DDC28A', 1022, '#EBD7A6', ''], lanternes: [770, 300, 210, 'RuqaaFull', '#6E3527', 1072, '#6E3527', ''], ivoire: [545, 620, 270, 'RuqaaFull', '#1E2A24', 1022, '#1E2A24', '#6B6457'], emeraude: [545, 620, 270, 'RuqaaFull', '#E9D9B4', 1022, '#E9D9B4', '#B9C7BC'], sable: [585, 430, 250, 'RuqaaFull', '#5A2E22', 1022, '#5A2E22', '#7B6A5C'] };
   const F = { naskh: ['AmiriFull', 400], koufi: ['KufiFull', 600], ruqaa: ['RuqaaFull', 400], nastaliq: ['NastaliqFull', 400], rakkas: ['RakkasFull', 400], marhey: ['MarheyFull', 500] };
   const COUL = { bois: '#b98f5a', blanc: '#fbfaf7', noir: '#1f1c1a' }, NOMC = { bois: 'bois naturel', blanc: 'blanc', noir: 'noir' };
-  const M = ['Karim', 'Sofia', 'Adam', 'Lina', 'Nour', 'Inès'].map((lat, i) => ({ lat, ar: ['كريم', 'صوفيا', 'آدم', 'لينا', 'نور', 'إيناس'][i], as: '', style: i % 2 ? 'emeraude' : 'ivoire', cal: '', ec: '' }));
+  const M = ['Sofia', 'Karim', 'Emma', 'Louis', 'Nour', 'Gabriel'].map((lat, i) => ({ lat, ar: ['صوفيا', 'كريم', 'إيما', 'لويس', 'نور', 'غابرييل'][i], as: '', style: i % 2 ? 'emeraude' : 'ivoire', cal: '', ec: '' }));
   let n = 4, qui = 0, dispo = 2, cadre = 'bois', noms = {}, sens = {}, charge = 0;
   const svg = $('[data-apercu]'), nom = $('[data-nom]'), arabe = $('[data-arabe]');
   const pret = (m) => /\p{L}/u.test(m.lat) && (m.ec === 'la' || !!m.ar);
