@@ -10,8 +10,13 @@ window.ihsanGrand = (el, label, kind) => {
 };
 (() => {
   const w = document.querySelector('[data-ok]'); if (!w) return;
-  const c = w.querySelector('input'), m = w.querySelector('[data-ok-msg]'), dire = (x) => { m.hidden = !x; c.setAttribute('aria-invalid', String(x)); };
-  ['input', 'change'].forEach((e) => c.addEventListener(e, (x) => { x.stopPropagation(); dire(false); }));
-  window.ihsanOkVu = (v) => { w.hidden = !v; c.checked = false; dire(false); };
-  window.ihsanOk = () => { if (w.hidden) return 0; if (c.checked) return 1; dire(true); c.focus(); return null; };
+  const $ = (s, r = document) => r.querySelector(s), c = $('input[name=ok]', w), m = $('[data-ok-msg]', w), mini = $('[data-ok-mini]', w), rec = $('[data-ok-recap]', w), svg = $('[data-pv]') || $('[data-apercu]'), cadre = $('[data-frame]');
+  const dire = (x) => { m.hidden = !x; w.classList.toggle('ok-ko', x); c.setAttribute('aria-invalid', String(x)); };
+  // La vignette est une copie de l'aperçu : elle montre exactement la même chose.
+  let t = 0; const copier = () => { clearTimeout(t); t = setTimeout(() => { if (w.hidden || !svg) return; const k = svg.cloneNode(true); k.removeAttribute('data-pv'); k.removeAttribute('data-apercu'); k.removeAttribute('aria-label'); k.setAttribute('aria-hidden', 'true'); k.querySelectorAll('*').forEach((e) => [...e.attributes].forEach((a) => a.name.startsWith('data-') && e.removeAttribute(a.name))); mini.replaceChildren(k); mini.className = 'ok-mini ' + (cadre ? [...cadre.classList].filter((x) => x.startsWith('f-')).join(' ') : ''); const r = $('[data-recap]'); if (r) rec.textContent = r.textContent; }, 260); };
+  ['input', 'change'].forEach((e) => c.addEventListener(e, (x) => { x.stopPropagation(); dire(false); w.classList.toggle('ok-fait', c.checked); }));
+  [mini, $('[data-ok-voir]', w)].forEach((b) => b && b.addEventListener('click', () => svg && svg.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })));
+  window.ihsanOkVu = (v) => { w.hidden = !v; c.checked = false; w.classList.remove('ok-fait'); dire(false); copier(); };
+  window.ihsanOk = () => { if (w.hidden) return 0; if (c.checked) return 1; dire(true); c.focus(); w.scrollIntoView({ block: 'center' }); return null; };
+  document.fonts && document.fonts.ready.then(copier); copier();
 })();

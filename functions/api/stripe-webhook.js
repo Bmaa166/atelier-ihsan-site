@@ -73,7 +73,7 @@ const envoyer = (...a) => brevo(...a).catch((e) => { console.log('brevo', e.mess
 // ---------- Alerte à l'atelier ----------
 const SHOP = 'contact@atelierihsan.com';
 const TEL = '33784914032'; // numéro WhatsApp déjà public sur /contact/
-const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', ecriture: 'Écriture', date: 'Date', apercu: 'Aperçu', dedicace: 'Dédicace', sens: 'Sens du prénom', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
+const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', source_arabe: 'Origine de l’arabe', ecriture: 'Écriture', calligraphie: 'Calligraphie', date: 'Date', apercu: 'Aperçu', dedicace: 'Dédicace', sens: 'Sens du prénom', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
 const prix = (n, cur) => { const c = String(cur || '').toUpperCase(); return `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${{ EUR: '€', GBP: '£' }[c] || c}`; };
 const gsm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 
