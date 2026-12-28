@@ -73,20 +73,21 @@ const envoyer = (...a) => brevo(...a).catch((e) => { console.log('brevo', e.mess
 // ---------- Alerte à l'atelier ----------
 const SHOP = 'contact@atelierihsan.com';
 const TEL = '33784914032'; // numéro WhatsApp déjà public sur /contact/
-const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', source_arabe: 'Origine de l’arabe', ecriture: 'Écriture', calligraphie: 'Calligraphie', date: 'Date', apercu: 'Aperçu', dedicace: 'Dédicace', sens: 'Sens du prénom', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
+const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', source_arabe: 'Origine de l’arabe', ecriture: 'Écriture', calligraphie: 'Calligraphie', date: 'Date', apercu: 'Aperçu', dedicace: 'Dédicace', sens: 'Sens du prénom', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise', nombre: 'Nombre de cadres', cadre_1: 'Cadre 1', cadre_2: 'Cadre 2', cadre_3: 'Cadre 3', cadre_4: 'Cadre 4', cadre_5: 'Cadre 5', cadre_6: 'Cadre 6' };
 const prix = (n, cur) => { const c = String(cur || '').toUpperCase(); return `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${{ EUR: '€', GBP: '£' }[c] || c}`; };
 const gsm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 
 function taches(lignes) {
   const t = [], a = (f) => lignes.some(f);
-  const perso = a((l) => l.meta.type === 'perso' && l.meta.apercu !== 'validé avant paiement'), valide = a((l) => l.meta.type === 'perso' && l.meta.apercu === 'validé avant paiement');
+  const perso = a((l) => l.meta.type === 'perso' && l.meta.apercu !== 'validé avant paiement'), valide = a((l) => (l.meta.type === 'perso' || l.meta.type === 'lot') && l.meta.apercu === 'validé avant paiement');
   if (valide) t.push("Aperçu DÉJÀ validé par le client avant de payer : relire le texte et l'arabe, puis lancer la fabrication sans renvoyer d'aperçu. Un doute sur l'arabe : lui écrire avant d'imprimer.");
   if (perso) t.push("Relire le texte et l'arabe, puis envoyer l'aperçu au client (message A1). Rien n'est imprimé sans son accord écrit.");
   if (a((l) => l.meta.type === 'perso' && l.meta.format === 'PDF')) t.push(perso ? 'Fichier PDF : après son accord, envoyer le fichier par e-mail.' : 'Fichier PDF : envoyer le fichier par e-mail.');
   if (a((l) => l.meta.type === 'cadre' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push(`Cadre : commander chez Gelato en version « Ready-to-Hang »${perso ? " (pour une création personnalisée, seulement après l'accord du client)" : ''}, recopier l'adresse à l'identique.`);
+  if (a((l) => l.meta.type === 'lot')) t.push('Cadres de famille : préparer un fichier par prénom (perso.py --petit, puis formats.py 20x30), commander tous les cadres ensemble chez imprimeur.fr.');
   if (a((l) => l.meta.type === 'bijou')) t.push("Bijou : relire le prénom en arabe, commander chez Gingerlily, demander le point relais au client. Délai annoncé : expédié sous 48 h ouvrées.");
   if (!t.length) t.push('Articles non lus chez Stripe : ouvrir le paiement pour voir la commande.');
-  if (a((l) => l.meta.type === 'cadre' || l.meta.type === 'bijou' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push('Envoyer le suivi au client dès l\'expédition.');
+  if (a((l) => l.meta.type === 'cadre' || l.meta.type === 'lot' || l.meta.type === 'bijou' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push('Envoyer le suivi au client dès l\'expédition.');
   return t;
 }
 
@@ -209,7 +210,7 @@ export async function onRequestPost({ request, env }) {
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(s.id)}/line_items?limit=100&expand[]=data.price.product`, { headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Stripe-Version': '2025-09-30.clover' } });
     if (r.ok) { const liste = (await r.json()).data || []; lu = true; for (const li of liste) {
       const prod = li.price && li.price.product; const meta = (prod && prod.metadata) || {};
-      if (meta.type === 'perso') { if (meta.apercu === 'validé avant paiement') valide = true; else perso = true; if (meta.format === 'PDF') fichier = true; else persoCadre = true; } if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
+      if (meta.type === 'perso') { if (meta.apercu === 'validé avant paiement') valide = true; else perso = true; if (meta.format === 'PDF') fichier = true; else persoCadre = true; } if (meta.type === 'lot') { valide = true; persoCadre = true; } if (meta.type === 'bijou') bijou = true; if (meta.type === 'cadre' || meta.type === 'lot' || (meta.type === 'perso' && meta.format !== 'PDF')) cadre = true;
       lignes.push({ nom: `${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || 'Article'}`.slice(0, 160), meta });
       articles.push(`${li.quantity > 1 ? li.quantity + ' × ' : ''}${li.description || (prod && prod.name) || ''}`.slice(0, 160));
     } }
