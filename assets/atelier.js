@@ -155,7 +155,7 @@
   const MOTS = { hubb: ['حب', 'Hubb', "l'amour", 'love'], salam: ['سلام', 'Salam', 'la paix', 'peace'], sabr: ['صبر', 'Sabr', 'la patience', 'patience'], amal: ['أمل', 'Amal', "l'espoir", 'hope'], nour: ['نور', 'Nour', 'la lumière', 'light'], baraka: ['بركة', 'Baraka', 'la bénédiction', 'blessing'], shukr: ['شكر', 'Shukr', 'la gratitude', 'gratitude'] };
   const GB = document.documentElement.dataset.cur === 'GBP';
   const PRIX = GB ? { PDF: 10.9, A4: 49, A3: 65, A2: 95 } : EN ? { PDF: 12.9, A4: 64, A3: 79, A2: 119 } : { PDF: 12.9, A4: 59, A3: 79, A2: 115 }, FIN = EN ? { blanc: 'white', bois: 'natural wood', noir: 'black' } : { blanc: 'blanc', bois: 'bois naturel', noir: 'noir' };
-  const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. Final preview emailed to you: you can still change anything, free of charge.', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Aperçu final envoyé par e-mail : vous pouvez encore tout changer, sans frais.', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
+  const T = EN ? { reco: "Atelier's choice", noteOk: 'Arabic script proofread before printing. What you see here is what we print.', noteNew: "This name isn't on our list yet: we will calligraph it for you and email the preview before anything is printed.", crea: 'Creation', file: 'print-at-home file', frame: 'frame', cart: '/en/basket/' } : { reco: "Choix de l'atelier", noteOk: 'Écriture arabe relue avant impression. Nous imprimons ce que vous voyez ici.', noteNew: "Ce prénom n'est pas encore dans notre liste : nous le calligraphions pour vous et vous envoyons l'aperçu par e-mail avant toute impression.", crea: 'Création', file: 'fichier à imprimer', frame: 'cadre', cart: '/panier/' };
   const fmtPrix = v => EN ? (GB ? '£' : '$') + (v % 1 ? v.toFixed(2) : v) : String(v % 1 ? v.toFixed(2) : v).replace('.', ',') + ' €';
   const PRESETS = { intemporel: ['naskh', 'enluminure', 'ivoire'], precieux: ['koufi', 'medaillon', 'nuit'], chaleureux: ['ruqaa', 'arche', 'sable'], prestige: ['nastaliq', 'enluminure', 'bordeaux'], douceur: ['marhey', 'arche', 'ciel'], nocturne: ['rakkas', 'medaillon', 'minuit'] };
   const st = { lat: 'Yasmine', ar: 'ياسمين', sens: EN ? 'the jasmine flower' : 'la fleur de jasmin', cal: 'naskh', fond: 'enluminure', pal: 'ivoire', format: 'A3', cadre: 'bois', ded: '', sensOn: true };
@@ -175,7 +175,7 @@
     const pdf = st.format === 'PDF'; $('[data-cadres]').hidden = pdf; frame.className = 'at-frame ' + (pdf ? 'f-none' : 'f-' + st.cadre);
     $('[data-recap]').textContent = `${CAL[st.cal].nom} · ${FOND[st.fond].nom} · ${PAL[st.pal].nom}`;
     $('[data-prix]').textContent = fmtPrix(PRIX[st.format]);
-    $('[data-note]').textContent = st.ar ? T.noteOk : T.noteNew;
+    $('[data-note]').textContent = st.ar ? T.noteOk : T.noteNew; if (window.ihsanOkVu) window.ihsanOkVu(!!st.ar);
     $$('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(PRESETS[b.dataset.preset].join() === [st.cal, st.fond, st.pal].join())));
     document.fonts && document.fonts.load(`100px ${CAL[st.cal].font}`, st.ar || 'ا').then(() => fits.forEach(f => f()));
   }
@@ -191,8 +191,9 @@
   $$('[name=format],[name=cadre]').forEach(r => r.addEventListener('change', () => { st[r.name] = r.value; render(); }));
   $('[data-ajouter]').addEventListener('click', () => {
     if (!st.lat || !/\p{L}/u.test(st.lat)) { inp.focus(); return; }
+    const ok = window.ihsanOk ? window.ihsanOk() : 0; if (ok === null) return;
     const pdf = st.format === 'PDF', code = 'nv-' + CODE.fond[st.fond] + CODE.pal[st.pal] + CODE.cal[st.cal];
-    const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}${st.ded ? (EN ? ' · “' + st.ded + '”' : ' · « ' + st.ded + ' »') : ''}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, ded: st.ded, ns: st.sensOn ? 0 : 1, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
+    const it = { sku: 'perso', kind: 'prenom', date: '', name: EN ? `${T.crea} “${st.lat}”` : `${T.crea} « ${st.lat} »`, opts: `${FOND[st.fond].nom} · ${PAL[st.pal].nom} · ${CAL[st.cal].nom} · ${pdf ? T.file : st.format + ' · ' + (EN ? FIN[st.cadre] + ' ' + T.frame : T.frame + ' ' + FIN[st.cadre])}${st.ded ? (EN ? ' · “' + st.ded + '”' : ' · « ' + st.ded + ' »') : ''}`, price: PRIX[st.format], style: code, format: st.format, cadre: pdf ? '' : st.cadre, lat: st.lat, ar: st.ar, ded: st.ded, ns: st.sensOn ? 0 : 1, ok, img: 'n-' + st.fond + '-500', etsy: '', qty: 1 };
     try { const a = JSON.parse(localStorage.getItem('ihsanCart') || '[]'), l = Array.isArray(a) ? a : []; const same = l.find(x => x.sku === 'perso' && x.opts === it.opts && x.lat === it.lat && (x.ar || '') === (it.ar || '') && (x.kind || 'prenom') === 'prenom' && (x.ded || '') === it.ded && (x.ns || 0) === it.ns); if (same) same.qty = Math.min(9, (same.qty || 1) + 1); else if (l.length < 30) l.push(it); localStorage.setItem('ihsanCart', JSON.stringify(l)); } catch (e) { }
     location.href = T.cart;
   });

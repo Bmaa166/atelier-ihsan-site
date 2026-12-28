@@ -23,12 +23,14 @@ export const PARCOURS = {
   cadre: ['recue', 'preparation', 'impression', 'expediee', 'livree'],
   bijou: ['recue', 'gravure', 'expediee', 'livree'],
   fichier: ['recue', 'apercu', 'validee', 'envoye'],
+  fichierok: ['recue', 'preparation', 'envoye'], // aperçu validé avant le paiement
 };
 export function genreDe(lignes) {
   let g = '';
   for (const l of lignes) {
     const m = l.meta || {};
-    const x = m.type === 'perso' ? (m.format === 'PDF' ? 'fichier' : 'perso') : m.type === 'bijou' ? 'bijou' : 'cadre';
+    const vu = m.apercu === 'validé avant paiement';
+    const x = m.type === 'perso' ? (m.format === 'PDF' ? (vu ? 'fichierok' : 'fichier') : vu ? 'cadre' : 'perso') : m.type === 'bijou' ? 'bijou' : 'cadre';
     if (!g || PARCOURS[x].length > PARCOURS[g].length) g = x;
   }
   return g || 'cadre';
