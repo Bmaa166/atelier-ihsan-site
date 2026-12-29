@@ -5,7 +5,7 @@
     apercu: ['Preview', 'We check the Arabic script by hand and email you the final preview within one working day.', 'The preview has been emailed to you. Please check your spam folder too.'],
     validee: ['Approved by you', 'Nothing is printed until you approve the preview. Just reply to our email.', 'You approved the preview. Thank you.'],
     preparation: ['Print file checked', 'We check your print file and send it to the workshop.'],
-    impression: ['Printing and framing', 'Your frame is printed and mounted to order in the partner workshop closest to you: 1 to 2 working days.'],
+    impression: ['Printing and framing', 'Your frame is printed and mounted to order in our partner workshop: 2 to 4 working days.'],
     gravure: ['Engraving', 'We check the name in Arabic, then the jewel is laser-engraved by our partner workshop in France.'],
     expediee: ['Shipped', 'Your parcel is on its way: 2 to 5 working days.'],
     livree: ['Delivered', 'Delivery in progress. The carrier’s tracking link is just above.', 'Your parcel has arrived. If anything is damaged, reply to our email with a photo: we reprint or refund.'],
