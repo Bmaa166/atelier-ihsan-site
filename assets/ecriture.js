@@ -1,10 +1,11 @@
 // Écriture arabe d'un prénom. sûr = dans notre liste relue (prenoms.json). Sinon : proposition d'après la prononciation française,
 // que le client vérifie et que l'atelier relit avant d'imprimer. ihsanArabe('Jean-Marc', liste) → { ar, sur }
 (() => {
-  const cle = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  const LET = { 'ł': 'l', 'ø': 'o', 'ı': 'i', 'ß': 'ss', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe', 'ə': 'a' }, lettres = (s) => s.toLowerCase().replace(/[łøıßđðþæœə]/g, (c) => LET[c]);
+  const cle = (s) => lettres(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
   const V = 'aeiouyéèêëàâîïôöûü';
   const mot = (brut) => {
-    let s = brut.toLowerCase().normalize('NFC').replace(/[àâä]/g, 'a').replace(/[îï]/g, 'i').replace(/[ôö]/g, 'o').replace(/[ûüù]/g, 'u').replace(/[èêë]/g, 'é').replace(/ç/g, 's').replace(/œ/g, 'e').replace(/æ/g, 'é').replace(/ñ/g, 'gn').normalize('NFD').replace(/(?!e\u0301)([a-z])[\u0300-\u036f]+/g, '$1').normalize('NFC').replace(/[^a-zé]/g, '');
+    let s = brut.toLowerCase().normalize('NFC').replace(/[şš]/g, 'ch').replace(/[łøıßđðþə]/g, (c) => LET[c]).normalize('NFC').replace(/[àâä]/g, 'a').replace(/[îï]/g, 'i').replace(/[ôö]/g, 'o').replace(/[ûüù]/g, 'u').replace(/[èêë]/g, 'é').replace(/ç/g, 's').replace(/œ/g, 'e').replace(/æ/g, 'é').replace(/ñ/g, 'gn').normalize('NFD').replace(/(?!e\u0301)([a-z])[\u0300-\u036f]+/g, '$1').normalize('NFC').replace(/[^a-zé]/g, '');
     if (!s) return '';
     s = s.replace(/(au|n|r|l)[td]s?$/, '$1').replace(/([bcdfghjklmnpqrtvwxz])\1/g, '$1');
     const v = (c) => !!c && V.includes(c), R = [
@@ -33,8 +34,11 @@
   };
   window.ihsanArabe = (nom, liste) => {
     const P = liste || {}, n = String(nom || '').trim(), k = cle(n); if (!k) return { ar: '', sur: false };
+    const exact = n.toLowerCase().normalize('NFC'); if (Object.hasOwn(P, exact)) return { ar: P[exact], sur: true }; // « Göran » n'est pas « Goran »
     if (Object.hasOwn(P, k)) return { ar: P[k], sur: true };
     const bouts = n.split(/[\s-]+/).filter((x) => cle(x));
+    // « Nour El Houda » : l'article se colle au mot suivant quand celui-ci est dans la liste
+    for (let i = 1; i < bouts.length - 1; i++) { const s = cle(bouts[i + 1]); if (/^(el|al|ul)$/i.test(bouts[i]) && Object.hasOwn(P, s)) { const r = P[s], reste = [bouts.slice(0, i).join(' '), bouts.slice(i + 2).join(' ')].map((x) => x ? window.ihsanArabe(x, P) : { ar: '', sur: true }); return { ar: [reste[0].ar, (r.startsWith('ال') ? '' : 'ال') + r, reste[1].ar].filter(Boolean).join(' ').slice(0, 30), sur: false }; } }
     if (bouts.length > 1) { const r = bouts.map((b) => window.ihsanArabe(b, P)); return { ar: r.map((x) => x.ar).join(' ').slice(0, 30), sur: r.every((x) => x.sur) }; }
     const m = k.match(/^abd(?:el|ul|oul|al|a)?(.{3,})$/); if (m && Object.hasOwn(P, m[1])) return { ar: 'عبد ' + (P[m[1]].startsWith('ال') ? '' : 'ال') + P[m[1]], sur: false };
     return { ar: mot(n), sur: false };
