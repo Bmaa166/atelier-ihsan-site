@@ -45,7 +45,22 @@ export function prenomDe(nom) {
   return p === p.toUpperCase() ? p.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : p;
 }
 
+// Boutique suédoise : la page de suivi reste en anglais, l'e-mail le dit.
+function mailSv(prenom, articles, perso, cadre, fichier, suivi, valide) {
+  const next = [
+    valide ? `Din personliga tavla: vi läser igenom den arabiska texten för hand och ${fichier ? 'förbereder' : 'trycker'} den sedan precis så som du godkände den på skärmen. Är vi det minsta osäkra hör vi av oss först. Ser du ett fel? Svara på det här mejlet direkt: vi kan rätta det tills ${fichier ? 'filen har skickats' : 'tryckningen börjar'}.` : '',
+    perso ? `Din personliga tavla: vi kontrollerar den arabiska texten för hand och mejlar dig förhandsvisningen inom en arbetsdag. ${fichier ? 'När du har godkänt den får du filen med e-post, klar att skriva ut.' : 'Ingenting trycks innan du har godkänt den.'}` : '',
+    cadre ? 'Din tavla trycks och ramas in på beställning hos vår partnerverkstad i Frankrike (2–3 arbetsdagar) och skickas sedan med fri frakt (2–5 arbetsdagar). Om den kommer fram skadad, svara med ett foto: vi trycker en ny eller betalar tillbaka.' : '',
+  ].filter(Boolean);
+  const bloc = suivi ? `<p style="margin:20px 0;padding:14px 16px;background:#fff;border:1px solid #E3D8C4">Ordernummer: <b style="letter-spacing:1px">${esc(suivi.num)}</b><br><a href="${ORIGIN}/en/track/?c=${suivi.jeton}" style="color:#0F3D33;font-weight:bold">Följ min beställning steg för steg (på engelska)</a></p>` : '';
+  const list = articles.length ? `<ul style="padding-left:18px;margin:8px 0 16px">${articles.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
+  const body = `<p>${prenom ? `Hej ${esc(prenom)}!` : 'Hej!'}</p><p>Tack för din beställning. Atelier Ihsān är en liten oberoende ateljé, och varje beställning betyder mycket för oss. Det här har du beställt:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}${bloc}<p>Som tack får du <b>10 % rabatt på din nästa beställning</b> på atelierihsan.com med koden <b style="letter-spacing:1px">${CODE}</b> (skriv in den på betalsidan).</p><p>Har du en fråga, eller vill du ha ett annat ord eller namn? Svara på det här mejlet, på svenska eller engelska.</p><p>Varma hälsningar,<br>Atelier Ihsān</p>`;
+  return { subject: 'Tack för din beställning hos Atelier Ihsān', html: gabaritSv(body) };
+}
+const gabaritSv = (body) => `<!doctype html><html lang="sv"><body style="margin:0;background:#F7F2E8"><div style="max-width:560px;margin:0 auto;padding:28px 22px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#1E2A26"><p style="text-align:center;margin:0 0 22px;font-size:13px;color:#0F3D33;letter-spacing:2px">ATELIER IHSĀN · إحسان</p>${body}<p style="margin-top:28px;font-size:12px;color:#6B6B6B;text-align:center"><a href="${ORIGIN}/sv/" style="color:#0F3D33">atelierihsan.com</a></p></div></body></html>`;
+
 function mail(lang, prenom, articles, perso, cadre, bijou, fichier, suivi, valide) {
+  if (lang === 'sv') return mailSv(prenom, articles, perso, cadre, fichier, suivi, valide);
   const en = lang === 'en';
   // Lien de suivi : seulement si la fiche de suivi a bien été créée.
   const lienSuivi = suivi ? `${ORIGIN}${en ? '/en/track/' : '/suivi/'}?c=${suivi.jeton}` : '';
@@ -54,7 +69,7 @@ function mail(lang, prenom, articles, perso, cadre, bijou, fichier, suivi, valid
   const list = articles.length ? `<ul style="padding-left:18px;margin:8px 0 16px">${articles.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
   const next = en
     ? [valide ? `Your personalised creation: we proofread the Arabic script by hand, then ${fichier ? 'prepare it' : 'print it'} exactly as you approved it on screen. If we notice anything at all, we write to you first. Spotted a mistake? Reply to this email straight away: we can still correct it until ${fichier ? 'the file is sent' : 'printing starts'}.` : '', perso ? `Your personalised creation: we check the Arabic script by hand and email you the final preview within one working day. ${fichier ? 'Once you approve it, we email you the file, ready to print.' : 'Nothing is printed until you approve it.'}` : '', cadre ? 'Your frame is printed and mounted to order in the partner workshop closest to you, then shipped with free delivery. If it arrives damaged, just reply with a photo: we reprint it or refund you.' : ''].filter(Boolean)
-    : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', valide ? `Votre création personnalisée : nous relisons l'écriture arabe à la main, puis nous ${fichier ? 'la préparons' : "l'imprimons"} telle que vous l'avez validée à l'écran. Au moindre doute, nous vous écrivons d'abord. Une erreur vous saute aux yeux ? Répondez tout de suite à cet e-mail : nous pouvons corriger tant que ${fichier ? "le fichier n'est pas envoyé" : "l'impression n'est pas lancée"}.` : '', perso ? `Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées. ${fichier ? 'Dès votre accord, vous recevez par e-mail le fichier prêt à imprimer.' : "Rien n'est imprimé sans votre accord."}` : '', cadre ? "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
+    : [bijou ? "Votre bijou : nous relisons le prénom en arabe, puis il est gravé au laser par notre atelier partenaire en France et expédié sous 48 heures ouvrées en point relais Mondial Relay. Vous recevez le suivi par e-mail." : '', valide ? `Votre création personnalisée : nous relisons l'écriture arabe à la main, puis nous ${fichier ? 'la préparons' : "l'imprimons"} telle que vous l'avez validée à l'écran. Au moindre doute, nous vous écrivons d'abord. Une erreur vous saute aux yeux ? Répondez tout de suite à cet e-mail : nous pouvons corriger tant que ${fichier ? "le fichier n'est pas envoyé" : "l'impression n'est pas lancée"}.` : '', perso ? `Votre création personnalisée : nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées. ${fichier ? 'Dès votre accord, vous recevez par e-mail le fichier prêt à imprimer.' : "Rien n'est imprimé sans votre accord."}` : '', cadre ? "Votre cadre est imprimé et monté à la commande par notre atelier partenaire, en France, puis expédié avec la livraison offerte. S'il arrive abîmé, répondez simplement avec une photo : il est réimprimé ou remboursé." : ''].filter(Boolean);
   const subject = en ? 'Thank you for your order at Atelier Ihsān' : 'Merci pour votre commande chez Atelier Ihsān';
   const body = en
     ? `<p>${hi}</p><p>Thank you for your order. Atelier Ihsān is a small independent workshop, and every order really matters to us. Here is what you ordered:</p>${list}${next.map((p) => `<p>${p}</p>`).join('')}${blocSuivi}<p>As a thank-you, here is <b>10% off your next order</b> on atelierihsan.com with the code <b style="letter-spacing:1px">${CODE}</b> (enter it on the payment page, under “Add promotion code”).</p><p>A question, a wish for another word or name? Simply reply to this email: I read every message myself.</p><p>With gratitude,<br>The founder of Atelier Ihsān</p>`
@@ -74,7 +89,7 @@ const envoyer = (...a) => brevo(...a).catch((e) => { console.log('brevo', e.mess
 const SHOP = 'contact@atelierihsan.com';
 const TEL = '33784914032'; // numéro WhatsApp déjà public sur /contact/
 const CHAMPS = { modele: 'Modèle', prenom_latin: 'Texte', prenom_arabe: 'Arabe', source_arabe: 'Origine de l’arabe', ecriture: 'Écriture', calligraphie: 'Calligraphie', date: 'Date', apercu: 'Aperçu', dedicace: 'Dédicace', sens: 'Sens du prénom', mot: 'Mot', collection: 'Style', format: 'Format', cadre: 'Cadre', bijou: 'Bijou', finition: 'Finition', offre: 'Remise' };
-const prix = (n, cur) => { const c = String(cur || '').toUpperCase(); return `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${{ EUR: '€', GBP: '£' }[c] || c}`; };
+const prix = (n, cur) => { const c = String(cur || '').toUpperCase(); return `${((n || 0) / 100).toFixed(2).replace('.', ',')} ${{ EUR: '€', GBP: '£', SEK: 'kr' }[c] || c}`; };
 const gsm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
 
 function taches(lignes) {
@@ -83,13 +98,15 @@ function taches(lignes) {
   if (valide) t.push("Aperçu DÉJÀ validé par le client avant de payer : relire le texte et l'arabe, puis lancer la fabrication sans renvoyer d'aperçu. Un doute sur l'arabe : lui écrire avant d'imprimer.");
   if (perso) t.push("Relire le texte et l'arabe, puis envoyer l'aperçu au client (message A1). Rien n'est imprimé sans son accord écrit.");
   if (a((l) => l.meta.type === 'perso' && l.meta.format === 'PDF')) t.push(perso ? 'Fichier PDF : après son accord, envoyer le fichier par e-mail.' : 'Fichier PDF : envoyer le fichier par e-mail.');
-  if (a((l) => l.meta.type === 'cadre' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push(`Cadre : commander chez Gelato en version « Ready-to-Hang »${perso ? " (pour une création personnalisée, seulement après l'accord du client)" : ''}, recopier l'adresse à l'identique.`);
+  if (a((l) => l.meta.type === 'cadre' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push(`Cadre : commander sur atelierihsan.com/impression/ (imprimeur.fr ; hors Europe, comparer avec Gelato)${perso ? " (pour une création personnalisée, seulement après l'accord du client)" : ''}. L'adresse est relue dans Stripe.`);
   if (a((l) => l.meta.type === 'bijou')) t.push("Bijou : relire le prénom en arabe, commander chez Gingerlily, demander le point relais au client. Délai annoncé : expédié sous 48 h ouvrées.");
   if (!t.length) t.push('Articles non lus chez Stripe : ouvrir le paiement pour voir la commande.');
   if (a((l) => l.meta.type === 'cadre' || l.meta.type === 'bijou' || (l.meta.type === 'perso' && l.meta.format !== 'PDF'))) t.push('Envoyer le suivi au client dès l\'expédition.');
   return t;
 }
 
+// Mêmes mots que sur les images -sv de la boutique.
+const SENS_SV = { bismillah: 'I Allahs, den Nåderikes, den Barmhärtiges namn', alhamdulillah: 'All lovprisning tillkommer Allah', 'ma-sha-allah': 'Vad Allah har velat, välsignad är Allah', salam: 'fred', hubb: 'kärlek', sabr: 'tålamod', amal: 'hopp' };
 async function alerte(env, s, lignes, etat, suivi) {
   const c = s.customer_details || {}, liv = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || {}, ad = liv.address || c.address || {};
   const refuse = etat === 'refuse', attente = etat === 'attente' || refuse, total = prix(s.amount_total, s.currency);
@@ -103,6 +120,7 @@ async function alerte(env, s, lignes, etat, suivi) {
     + (etat === 'mail-echoue' ? '<p style="color:#B00020"><b>Le mail de remerciement au client n\'est pas parti.</b> Stripe réessaie tout seul ; s\'il n\'arrive pas dans l\'heure, écrire au client.</p>' : '')
     + `<ul>${art || '<li>Articles non lus, voir Stripe</li>'}</ul><p><b>Client</b><br>${esc(c.name)}<br>${esc(c.email || s.customer_email)}<br>${esc(c.phone)}<br>Langue : ${esc(s.metadata.langue)}</p>`
     + `<p><b>Livraison</b><br>${adresse.map(esc).join('<br>')}</p>`
+    + (s.metadata.langue === 'sv' ? `<p><b>Client de la boutique suédoise</b> : lui écrire en suédois ou en anglais. Sous le mot, le petit texte imprimé doit être en suédois : ${Object.entries(SENS_SV).filter(([k]) => lignes.some((l) => l.meta.mot === k)).map(([k, v]) => `${k} = « ${v} »`).join(', ') || 'sans objet ici'}.</p>` : '')
     + (attente ? '' : `<p><b>À faire</b></p><ol>${taches(lignes).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`)
     + (suivi ? `<p><b>Suivi client</b> : commande ${esc(suivi.num)}, <a href="${ORIGIN}/suivi/?c=${suivi.jeton}">page que voit le client</a>. Elle n'avance pas toute seule : à chaque étape (aperçu envoyé, validé, en impression, expédié), le dire à Claude pour qu'il la mette à jour.</p>` : '')
     + `<p><a href="${lien}">Ouvrir le paiement dans Stripe</a></p><p style="font-size:12px;color:#6B6B6B">Répondre à ce mail écrit directement au client. Référence : ${esc(s.id)}</p></div>`;
@@ -145,6 +163,7 @@ async function prevenir(env, s, lignes, etat, suivi) {
 
 // ---------- Panier laissé ----------
 function mailPanier(lang, prenom, lien) {
+  if (lang === 'sv') return { subject: 'Din varukorg hos Atelier Ihsān finns kvar', html: gabaritSv(`<p>${prenom ? `Hej ${esc(prenom)}!` : 'Hej!'}</p><p>Du påbörjade en beställning men slutförde den inte. Vi har sparat din varukorg precis som den var, och ingenting har dragits från ditt kort.</p><p style="text-align:center;margin:26px 0"><a href="${esc(lien)}" style="background:#0F3D33;color:#fff;text-decoration:none;padding:13px 26px;border-radius:6px;display:inline-block">Öppna min varukorg</a></p><p>Är du osäker på ett namn, en storlek eller leveranstiden? Svara på det här mejlet, så svarar vi innan du bestämmer dig. För personliga tavlor godkänner du alltid förhandsvisningen före tryck.</p><p><a href="${ORIGIN}/sv/leverans-och-retur/" style="color:#0F3D33">Leverans och retur</a> · <a href="${ORIGIN}/sv/kontakt/" style="color:#0F3D33">Kontakt</a></p><p>Atelier Ihsān</p><p style="margin-top:28px;font-size:12px;color:#6B6B6B">Det här är den enda påminnelsen vi skickar om den här varukorgen. Länken fungerar i 30 dagar. Vill du inte få fler sådana mejl, svara ”stop”.</p>`) };
   const en = lang === 'en';
   const hi = prenom ? (en ? `Dear ${esc(prenom)},` : `Bonjour ${esc(prenom)},`) : (en ? 'Hello,' : 'Bonjour,');
   const pages = en ? [`${ORIGIN}/en/delivery-returns/`, `${ORIGIN}/en/contact/`] : [`${ORIGIN}/livraison-et-retours/`, `${ORIGIN}/contact/`];
@@ -191,7 +210,7 @@ export async function onRequestPost({ request, env }) {
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'].includes(ev.type)) return json({ ok: true, ignore: ev.type });
   const s = ev.data && ev.data.object; if (!s || s.mode !== 'payment') return json({ ok: true, ignore: 'non payé' });
   // Le compte Stripe est partagé : on ne traite que les commandes de la boutique.
-  if (!(s.metadata && (s.metadata.langue === 'fr' || s.metadata.langue === 'en'))) return json({ ok: true, ignore: 'autre boutique' });
+  if (!(s.metadata && (s.metadata.langue === 'fr' || ['en', 'sv'].includes(s.metadata.langue)))) return json({ ok: true, ignore: 'autre boutique' });
   if (ev.type === 'checkout.session.expired') return panierLaisse(env, s);
   if (!env.BREVO_API_KEY) return json({ error: 'e-mail non configuré' }, 503);
   if (ev.type === 'checkout.session.async_payment_failed') return (await prevenir(env, s, [], 'refuse')) ? json({ ok: true, refuse: true }) : json({ error: 'alerte non partie' }, 502);
@@ -230,7 +249,8 @@ export async function onRequestPost({ request, env }) {
   if (merci) return prevenu ? json({ ok: true, deja: true }) : json({ error: 'alerte non partie' }, 502);
   await noter(env, s.id, 'merci'); // réservé avant l'envoi : deux livraisons en même temps ne donnent qu'un mail
 
-  const list = parseInt(lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
+  // Suède : pas de liste, donc pas de relances (celles de Brevo n'existent qu'en français et en anglais), tant que BREVO_LIST_SV n'est pas créée.
+  const list = parseInt(lang === 'sv' ? env.BREVO_LIST_SV : lang === 'en' ? env.BREVO_LIST_EN : env.BREVO_LIST_FR, 10);
   const { subject, html } = mail(lang, prenom, articles, perso, cadre, bijou, fichier && !persoCadre, suivi, valide);
   const rm = await envoyer(env, '/smtp/email', 'POST', { sender: { name: 'Atelier Ihsān', email: 'contact@atelierihsan.com' }, replyTo: { email: 'contact@atelierihsan.com', name: 'Atelier Ihsān' }, to: [{ email, name: prenom || undefined }], subject, htmlContent: html, tags: ['merci', lang] });
   if (!rm.ok) { console.log('brevo mail', rm.status, await rm.text()); await oublier(env, s.id, 'merci'); await prevenir(env, s, lignes, 'mail-echoue', suivi); return json({ error: 'envoi impossible' }, 502); } // 502 → Stripe réessaie plus tard

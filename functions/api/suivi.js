@@ -42,7 +42,7 @@ export async function creerSuivi(env, s, lignes, email) {
   const jeton = await jetonDe(s.id), num = await numeroDe(s.id);
   if (!(await env.SUIVI.get('c:' + jeton))) {
     const genre = genreDe(lignes), now = new Date().toISOString();
-    const fiche = { v: 1, num, cree: now, maj: now, langue: s.metadata && s.metadata.langue === 'en' ? 'en' : 'fr', genre, parcours: PARCOURS[genre], etape: 0, dates: { recue: now },
+    const fiche = { v: 1, num, cree: now, maj: now, langue: s.metadata && ['en', 'sv'].includes(s.metadata.langue) ? 'en' : 'fr', genre, parcours: PARCOURS[genre], etape: 0, dates: { recue: now },
       articles: lignes.slice(0, 31).map((l) => String(l.nom || '').slice(0, 160)), suivi: { url: '', transporteur: '' }, note: '' };
     await env.SUIVI.put('c:' + jeton, JSON.stringify(fiche), { expirationTtl: TTL });
   }
