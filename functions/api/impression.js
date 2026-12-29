@@ -5,7 +5,7 @@ import { numeroDe, jetonDe } from './suivi.js';
 const API = 'https://imprimeur.fr/api/v1', TTL = 400 * 86400, MAX = 8 * 1024 * 1024;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 const FORMATS = { '20x30cm': 9.9, '30x40cm': 13.9, '42x59cm': 23.9 }, FINITIONS = ['wood', 'white', 'black']; // prix HT « dès » du catalogue, relevés le 28/12/2026
-const TROP = 10;
+const TROP = 10; // jamais de code 502 dans ce fichier : Cloudflare remplace la réponse par sa propre page et le vrai message est perdu
 
 async function egal(a, b) { const e = new TextEncoder(), [x, y] = await Promise.all([a, b].map((t) => crypto.subtle.digest('SHA-256', e.encode(t)))); const u = new Uint8Array(x), v = new Uint8Array(y); let d = 0; for (let i = 0; i < 32; i++) d |= u[i] ^ v[i]; return d === 0; }
 async function entree(request, env) {
@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
   try {
     if (b.action === 'etat') {
       if (!deja || !deja.id) return json({ error: 'aucune commande passée pour ce numéro' }, 404);
-      const r = await lire(await appel(env, '/orders/' + encodeURIComponent(deja.id))); if (!r.ok) return json({ error: 'imprimeur : ' + r.dit }, 502);
+      const r = await lire(await appel(env, '/orders/' + encodeURIComponent(deja.id))); if (!r.ok) return json({ error: 'imprimeur : ' + r.dit }, 424);
       return json({ ok: true, reel, id: deja.id, statut: r.j.status, montants: r.j.amounts || null, transporteur: (r.j.shipping && r.j.shipping.carrier) || '', numero: (r.j.shipping && r.j.shipping.tracking_number) || '' });
     }
     if (b.action !== 'devis' && b.action !== 'commande') return json({ error: 'action inconnue' }, 400);
@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
     const valide = !!fiche && (fiche.genre !== 'perso' || fiche.etape >= 2); // création personnalisée : il faut l'accord du client
     const item = { product_id: 'frame', format_code: b.format, finition_code: b.finition, quantity: 1 };
     if (b.action === 'devis') {
-      const r = await lire(await appel(env, '/shipping/rates', 'POST', { items: [item], shipping: { address } })); if (!r.ok) return json({ error: 'imprimeur : ' + r.dit }, 502);
+      const r = await lire(await appel(env, '/shipping/rates', 'POST', { items: [item], shipping: { address } })); if (!r.ok) return json({ error: 'imprimeur : ' + r.dit }, 424);
       return json({ ok: true, reel, valide, ville: address.city, pays: address.country, cadre: FORMATS[b.format], ports: (r.j.rates || []).map((x) => ({ transporteur: x.carrier, prix: Number(x.shipping), delai: String(x.delivery_days || '') })) });
     }
     if (!valide) return json({ error: 'le client n’a pas encore validé son aperçu' }, 409);
@@ -76,17 +76,19 @@ export async function onRequestPost({ request, env }) {
     if (!/^[a-f0-9]{32}$/.test(b.fichier || '') || !(await env.SUIVI.get('p:' + b.fichier, 'stream'))) return json({ error: 'fichier d’impression manquant' }, 400);
     await env.SUIVI.put(cle, JSON.stringify({ id: '', le: new Date().toISOString() }), { expirationTtl: TTL }); // posé AVANT l'envoi : jamais deux commandes
     const r = await lire(await appel(env, '/orders', 'POST', { external_id: num, items: [{ ...item, file_urls: [`${new URL(request.url).origin}/api/impression?f=${b.fichier}`] }], shipping: { carrier: b.transporteur, address } }, { 'Idempotency-Id': `${num}-${reel ? 'live' : 'test'}-${b.fichier}` }));
-    if (!r.ok) { if (r.statut >= 400 && r.statut < 500 && r.statut !== 409) await env.SUIVI.delete(cle); return json({ error: 'imprimeur : ' + r.dit }, 502); }
+    if (!r.ok) { if (r.statut >= 400 && r.statut < 500 && r.statut !== 409) await env.SUIVI.delete(cle); return json({ error: 'imprimeur : ' + r.dit }, 424); }
     await env.SUIVI.put(cle, JSON.stringify({ id: String(r.j.id || ''), le: new Date().toISOString() }), { expirationTtl: TTL });
     const pas = fiche.parcours.indexOf('impression');
     if (reel && pas > fiche.etape) { const t = new Date().toISOString(); fiche.etape = pas; fiche.dates = { ...fiche.dates, impression: t }; fiche.maj = t; await env.SUIVI.put('c:' + jeton, JSON.stringify(fiche), { expirationTtl: TTL }); }
     return json({ ok: true, reel, id: r.j.id, statut: r.j.status });
-  } catch (e) { console.log('impression', e.message); return json({ error: 'panne : ' + e.message }, 502); }
+  } catch (e) { console.log('impression', e.message); return json({ error: 'panne : ' + e.message }, 500); }
 }
 
 // GET /api/impression?f=<jeton> : l'imprimeur vient y chercher le fichier.
+// Il fait d'abord un HEAD pour vérifier le lien (vu le 29/12/2026) : sans réponse à HEAD, il refuse la commande.
 export async function onRequestGet({ request, env }) {
   const f = new URL(request.url).searchParams.get('f') || ''; if (!env.SUIVI || !/^[a-f0-9]{32}$/.test(f)) return json({ error: 'introuvable' }, 404);
   const v = await env.SUIVI.get('p:' + f, 'arrayBuffer'); if (!v) return json({ error: 'introuvable' }, 404);
   return new Response(v, { headers: { 'Content-Type': 'image/jpeg', 'Content-Length': String(v.byteLength), 'Content-Disposition': 'attachment; filename="impression.jpg"', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } });
 }
+export const onRequestHead = onRequestGet;
