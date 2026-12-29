@@ -18,7 +18,7 @@
     apercu: ['Aperçu', "Nous relisons l'écriture arabe à la main et vous envoyons l'aperçu final par e-mail sous 24 h ouvrées.", "L'aperçu vous a été envoyé par e-mail. Pensez à regarder aussi dans vos spams."],
     validee: ['Validée par vous', "Rien n'est imprimé sans votre accord. Il suffit de répondre à notre e-mail.", "Vous avez validé l'aperçu. Merci."],
     preparation: ["Fichier d'impression vérifié", "Nous contrôlons votre fichier d'impression et l'envoyons à l'atelier."],
-    impression: ['Impression et encadrement', "Votre cadre est imprimé et monté à la commande dans l'atelier partenaire le plus proche de chez vous : 1 à 2 jours ouvrés."],
+    impression: ['Impression et encadrement', "Votre cadre est imprimé et monté à la commande par notre atelier partenaire, en France : 2 à 3 jours ouvrés."],
     gravure: ['Gravure', 'Nous relisons le prénom en arabe, puis le bijou est gravé au laser par notre atelier partenaire en France.'],
     expediee: ['Expédiée', 'Votre colis est en route : 2 à 5 jours ouvrés.'],
     livree: ['Livrée', 'Livraison en cours. Le lien de suivi du transporteur est juste au-dessus.', "Votre colis est arrivé. S'il est abîmé, répondez à notre e-mail avec une photo : nous réimprimons ou remboursons."],

@@ -50,6 +50,11 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.facebook.com https://*.clarity.ms https://c.bing.com; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self' https://apis.google.com https://www.gstatic.com https://static.cloudflareinsights.com https://connect.facebook.net https://www.clarity.ms https://*.clarity.ms; connect-src 'self' https://cloudflareinsights.com https://www.facebook.com https://connect.facebook.net https://*.clarity.ms https://c.bing.com; frame-src https://apis.google.com https://www.google.com https://*.google.com; font-src 'self'; base-uri 'self'; form-action 'self' https://checkout.stripe.com; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests
 
+/impression/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+  Cache-Control: no-store
+
 # Google Avis clients, version suédoise
 /sv/tack/*
   ! Content-Security-Policy

@@ -1,5 +1,5 @@
-/* Date de réception estimée : 3 à 7 jours ouvrés (1 à 2 de fabrication + 2 à 5 de livraison), comme écrit sur /livraison-et-retours/.
-   Week-ends et jours fériés retirés. Sans JavaScript, la phrase reste juste (« entre 3 et 7 jours ouvrés »). */
+/* Date de réception estimée : en français et en suédois 4 à 8 jours ouvrés (2 à 3 de fabrication + 2 à 5 de livraison), en anglais 3 à 7, comme écrit sur les pages livraison.
+   Week-ends et jours fériés retirés. Sans JavaScript, la phrase reste juste (« entre 4 et 8 jours ouvrés »). */
 (() => {
   const bloc = document.querySelector('[data-arrivee-bloc]'); if (!bloc) return;
   const en = document.documentElement.lang === 'en';
@@ -10,7 +10,7 @@
   const apres = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); while (n > 0) { d.setDate(d.getDate() + 1); if (ouvre(d)) n--; } return d; };
   const dire = (d) => new Intl.DateTimeFormat(sv ? 'sv-SE' : en ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
   const met = (k, t) => { const e = bloc.querySelector('[data-arrivee="' + k + '"]'); if (e) e.textContent = t; };
-  met('de', (en || sv ? '' : 'le ') + dire(apres(3))); met('lien', sv ? ' och ' : en ? ' and ' : ' et '); met('a', (en || sv ? '' : 'le ') + dire(apres(7)));
+  met('de', (en || sv ? '' : 'le ') + dire(apres(en ? 3 : 4))); met('lien', sv ? ' och ' : en ? ' and ' : ' et '); met('a', (en || sv ? '' : 'le ') + dire(apres(en ? 7 : 8)));
   const j = new Date(), mj = deux(j.getMonth() + 1) + '-' + deux(j.getDate());
   if (mj > '12-14' && mj < '12-25') bloc.append(sv ? ' Leverans före jul kan inte garanteras.' : en ? ' Delivery before Christmas is not guaranteed.' : ' Réception avant Noël non garantie.');
 })();
