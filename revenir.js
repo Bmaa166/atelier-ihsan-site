@@ -6,7 +6,10 @@
   var me = document.currentScript, cfg = (me && me.dataset) || {};
   var V = (me && me.src.split('?')[1]) || 'v=1';
   var EN = cfg.lang === 'en' || /^en/.test(document.documentElement.lang || '') && cfg.lang !== 'fr';
-  var T = EN ? {
+  var T = document.documentElement.lang === 'sv' ? {
+    share: 'Dela', pin: 'Spara på Pinterest', copied: 'Länken är kopierad', copy: 'Kopiera länken',
+    endQ: 'Var sidan till hjälp? Spara den eller skicka den vidare:', resume: 'Fortsätt där du slutade:', close: 'Stäng'
+  } : EN ? {
     share: 'Share', pin: 'Save on Pinterest', copied: 'Link copied', copy: 'Copy the link',
     endQ: 'Useful page? Keep it or pass it on:', resume: 'Pick up where you left off:', close: 'Close'
   } : {
@@ -28,7 +31,7 @@
     var url = location.origin + path;
     var titre = ((h1 && h1.textContent) || document.title || '').replace(/\s+/g, ' ').trim().slice(0, 110);
     /* Une page « à lire » : pas l'accueil, un titre, assez de texte. */
-    var page = path !== '/' && !/^\/(en|de|es|it|pt|nl)\/?$/.test(path) && !!h1 && !document.querySelector('meta[name="robots"][content*="noindex"]');
+    var page = path !== '/' && !/^\/(en|de|es|it|pt|nl|sv)\/?$/.test(path) && !!h1 && !document.querySelector('meta[name="robots"][content*="noindex"]');
     var lecture = page && main.innerText.length > 2500;
 
     /* 1. Reprendre la lecture : seulement au retour (plus de 30 min après), une seule fois, sur une autre page. */

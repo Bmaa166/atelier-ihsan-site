@@ -10,7 +10,7 @@
     try {
       const r = await fetch('/api/avis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s }) }); if (!r.ok) return rate();
       const d = await r.json();
-      window.___gcfg = { lang: document.documentElement.lang === 'en' ? 'en_GB' : 'fr' };
+      window.___gcfg = { lang: document.documentElement.lang === 'sv' ? 'sv' : document.documentElement.lang === 'en' ? 'en_GB' : 'fr' };
       window.renderOptIn = () => window.gapi.load('surveyoptin', () => {
         window.gapi.surveyoptin.render({ merchant_id: 5922240596, order_id: d.num, email: d.email, delivery_country: d.pays, estimated_delivery_date: d.date, opt_in_style: 'CENTER_DIALOG' });
       });

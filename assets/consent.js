@@ -9,8 +9,12 @@
   const KEY = 'ihsanConsent';
   const MAX_AGE = 1000 * 60 * 60 * 24 * 182;
   const EN = (document.documentElement.lang || '').toLowerCase().startsWith('en');
-  const CUR = EN ? (document.documentElement.dataset.cur || 'USD') : 'EUR';
-  const T = EN ? {
+  const SV = document.documentElement.lang === 'sv';
+  const CUR = SV ? 'SEK' : EN ? (document.documentElement.dataset.cur || 'USD') : 'EUR';
+  const T = SV ? {
+    txt: 'Bara om du godkänner det använder vi en mätkaka från Meta (Facebook / Instagram) för att se vilka annonser som leder till beställningar, och Microsoft Clarity för att se var sidorna är svåra att använda. Butiken fungerar likadant om du nekar.',
+    yes: 'Godkänn', no: 'Neka', more: 'Integritet', href: '/sv/integritet/'
+  } : EN ? {
     txt: 'Only if you agree, we use a Meta (Facebook / Instagram) measurement cookie to see which of our ads lead to orders, and Microsoft Clarity to see where pages are hard to use. Refusing changes nothing on the shop.',
     yes: 'Accept', no: 'Refuse', more: 'Privacy', href: '/en/privacy/'
   } : {
@@ -116,13 +120,13 @@
     if (foot && !foot.querySelector('[data-cookies]')) {
       const l = document.createElement('a');
       l.href = '#'; l.setAttribute('data-cookies', ''); l.className = 'cookie-link';
-      l.textContent = EN ? 'Cookie settings' : 'Gérer les cookies';
+      l.textContent = SV ? 'Kakinställningar' : EN ? 'Cookie settings' : 'Gérer les cookies';
       l.addEventListener('click', (e) => { e.preventDefault(); open(); });
       const lg = foot.querySelector('.legal') || foot; lg.append(' · ', l);
     }
 
     /* fiche produit vue */
-    if (/^\/(en\/)?(cadres|frames|bracelets|atelier|personnaliser|personalise)\//.test(page) && document.querySelector('[data-add],[data-add-bijou]')) {
+    if (/^\/(en\/|sv\/)?(cadres|frames|tavlor|skapa-tavla|bracelets|atelier|personnaliser|personalise)\//.test(page) && document.querySelector('[data-add],[data-add-bijou]')) {
       const tot = document.querySelector('[data-total]');
       track('ViewContent', { content_name: productName().trim().slice(0, 80), content_type: 'product', value: num(tot && tot.textContent), currency: CUR });
     }
@@ -142,7 +146,7 @@
       }
     }, true);
     /* achat : page de remerciement après paiement Stripe */
-    if (page === '/merci/' || page === '/en/thank-you/') {
+    if (page === '/merci/' || page === '/en/thank-you/' || page === '/sv/tack/') {
       let o = null;
       try { o = JSON.parse(sessionStorage.getItem('ihsanLastOrder') || 'null'); } catch (e) {}
       if (o && Date.now() - o.t < 1000 * 60 * 60 * 3) {
