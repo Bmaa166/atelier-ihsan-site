@@ -17,6 +17,8 @@
         k.textContent = `2. Commander, ${x.transporteur} (${x.delai}) : environ ${eur(ht)} HT, ${eur(ht * 1.2)} avec TVA`;
         k.addEventListener('click', async () => {
           const im = E.fichier.files[0]; if (!im) { dire('Choisissez d’abord le fichier d’impression.'); return; }
+          const cm = b.format.split('x').map(parseFloat), t = await createImageBitmap(im).catch(() => null);
+          if (!t || Math.min(t.width / cm[0], t.height / cm[1]) * 2.54 < 200) { dire('Fichier refusé : image illisible ou trop petite pour ce format (version réduite ?).'); return; }
           dv.querySelectorAll('button').forEach((z) => { z.disabled = true; }); dire('Envoi du fichier…');
           try { const u = await api(im, 'image/jpeg'); dire('Commande en cours…'); const r = await api({ action: 'commande', ...b, transporteur: x.transporteur, fichier: u.fichier, confirme: true }); dire(`${r.reel ? 'Commande passée' : 'Essai réussi'} : n° ${r.id}, état « ${r.statut} ».`); } catch (e) { dire('Non commandé : ' + e.message); }
         });
