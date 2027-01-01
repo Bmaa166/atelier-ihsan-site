@@ -11,7 +11,7 @@
   if (n) {
     const g = $('[data-gift]'); g.hidden = false;
     document.title = n + ' · un cadeau pour toi';
-    Promise.all([j('/assets/prenoms.json?v=3'), j('/assets/sens.json')]).then(([P, S]) => {
+    Promise.all([j('/assets/prenoms.json?v=4'), j('/assets/sens.json')]).then(([P, S]) => {
       const names = splitNames(n), ars = names.map(x => P[norm(x)] || '');
       const allAr = ars.length && ars.every(Boolean);
       const ar = allAr ? (ars.length === 2 ? ars[0] + ' و ' + ars[1] : ars.join(' ')) : '';
