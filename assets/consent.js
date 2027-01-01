@@ -18,6 +18,9 @@
     yes: 'Accepter', no: 'Refuser', more: 'Confidentialité', href: '/confidentialite/'
   };
 
+  /* Téléphone : version courte, pour ne pas cacher la page et ses boutons ; le détail est derrière le lien. */
+  if (matchMedia('(max-width:700px)').matches) T.txt = EN ? 'Ad measurement by Meta and usage by Microsoft Clarity (cookies)?' : 'Mesure des publicités Meta et de l’usage par Microsoft Clarity (cookies) ?';
+
   const read = () => {
     try {
       const v = JSON.parse(localStorage.getItem(KEY) || 'null');
