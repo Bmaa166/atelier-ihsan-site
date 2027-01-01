@@ -200,6 +200,6 @@
     location.href = T.cart;
   });
   render();
-  Promise.all([fetch('/assets/prenoms.json?v=3').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json())]).then(([a, b]) => { prenoms = a; sens = b; }).catch(() => { });
+  Promise.all([fetch('/assets/prenoms.json?v=4').then(r => r.json()), fetch('/assets/sens.json').then(r => r.json()), EN ? fetch('/assets/prenoms-en.json?v=4').then(r => r.json()) : {}]).then(([a, b, c]) => { prenoms = { ...a, ...c }; sens = b; }).catch(() => { });
   const q = new URLSearchParams(location.search).get('prenom'); if (q) { inp.value = q; setNom(q); setTimeout(() => setNom(inp.value), 600); }
 })();
